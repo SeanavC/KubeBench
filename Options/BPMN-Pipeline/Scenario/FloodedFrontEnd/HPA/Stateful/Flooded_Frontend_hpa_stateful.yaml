@@ -1,0 +1,336 @@
+schemaVersion: v2.0
+title: Flooded Frontend hpa (Stateful)
+applicationType: stateful
+bpmn:
+  definitions:
+    id: Definitions_FloodedFrontend
+    targetNamespace: http://example.com/bpmn
+    exporter: Camunda Modeler
+    exporterVersion: 5.43.1
+  processes:
+  - id: FloodedFrontendSituation
+    name: Flooded Frontend (DDoS) Situation
+    isExecutable: 'true'
+    flowElements:
+      events:
+      - id: StartSituation
+        type: startEvent
+        name: Start Situation
+        outgoing:
+        - Flow_ToRequestsArrive
+      - id: EndSituation
+        type: endEvent
+        name: End Situation
+        incoming:
+        - Flow_ToEnd
+      tasks:
+      - id: DDoSRequestsArrive
+        type: serviceTask
+        name: DDoS Requests Arrive
+        incoming:
+        - Flow_ToRequestsArrive
+        outgoing:
+        - Flow_ToKWOKProcess
+        extensionElements:
+          resource:
+            cpuStart: 10m
+            memoryStart: 64Mi
+            cpuRequest: 75m
+            cpuLimit: 300m
+            memoryRequest: 200Mi
+            memoryLimit: 800Mi
+          workload:
+            distribution: random
+            timeframe: '180'
+            requests: '500'
+            workProcessTime: '4'
+            workProcessCPU: 15m
+            workProcessMemory: 30Mi
+      - id: KWOKPodsProcess
+        type: serviceTask
+        name: KWOK Pods Process Requests
+        incoming:
+        - Flow_ToKWOKProcess
+        outgoing:
+        - Flow_ToProcessRequests
+      - id: ProcessRequests
+        type: serviceTask
+        name: Process Frontend Requests
+        incoming:
+        - Flow_ToProcessRequests
+        outgoing:
+        - Flow_ToMonitor
+      - id: MonitorResources
+        type: serviceTask
+        name: Monitor Resource Usage (CPU/Memory)
+        incoming:
+        - Flow_ToMonitor
+        - Flow_LoopBack
+        outgoing:
+        - Flow_ToThresholdCheck
+      - id: TriggerScaling
+        type: serviceTask
+        name: Trigger Scaling Event
+        incoming:
+        - Flow_Yes_Scaling
+        outgoing:
+        - Flow_ToWaitStabilisation
+      - id: WaitStabilisation
+        type: serviceTask
+        name: Wait for Stabilisation
+        incoming:
+        - Flow_ToWaitStabilisation
+        outgoing:
+        - Flow_ToEnd
+      gateways:
+      - id: ThresholdCheck
+        type: exclusiveGateway
+        name: Threshold Exceeded?
+        incoming:
+        - Flow_ToThresholdCheck
+        outgoing:
+        - Flow_Yes_Scaling
+        - Flow_LoopBack
+    sequenceFlows:
+    - id: Flow_ToRequestsArrive
+      sourceRef: StartSituation
+      targetRef: DDoSRequestsArrive
+    - id: Flow_ToKWOKProcess
+      sourceRef: DDoSRequestsArrive
+      targetRef: KWOKPodsProcess
+    - id: Flow_ToProcessRequests
+      sourceRef: KWOKPodsProcess
+      targetRef: ProcessRequests
+    - id: Flow_ToMonitor
+      sourceRef: ProcessRequests
+      targetRef: MonitorResources
+    - id: Flow_ToThresholdCheck
+      sourceRef: MonitorResources
+      targetRef: ThresholdCheck
+    - id: Flow_Yes_Scaling
+      sourceRef: ThresholdCheck
+      targetRef: TriggerScaling
+      conditionExpression: 'Yes'
+    - id: Flow_LoopBack
+      sourceRef: ThresholdCheck
+      targetRef: MonitorResources
+      conditionExpression: 'No'
+    - id: Flow_ToWaitStabilisation
+      sourceRef: TriggerScaling
+      targetRef: WaitStabilisation
+    - id: Flow_ToEnd
+      sourceRef: WaitStabilisation
+      targetRef: EndSituation
+    extensionElements:
+      autoscaler:
+        type: hpa
+        hpaMinReplicas: '2'
+        hpaMaxReplicas: '10'
+        hpaCPUAverage: '70'
+  diagram:
+    planes:
+    - id: BPMNPlane_FloodedFrontend
+      bpmnElement: FloodedFrontendSituation
+      shapes:
+      - id: StartSituation_di
+        bpmnElement: StartSituation
+        bounds:
+          x: 150.0
+          y: 102.0
+          width: 36.0
+          height: 36.0
+      - id: DDoSRequestsArrive_di
+        bpmnElement: DDoSRequestsArrive
+        bounds:
+          x: 240.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: KWOKPodsProcess_di
+        bpmnElement: KWOKPodsProcess
+        bounds:
+          x: 410.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: ProcessRequests_di
+        bpmnElement: ProcessRequests
+        bounds:
+          x: 580.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: MonitorResources_di
+        bpmnElement: MonitorResources
+        bounds:
+          x: 750.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: ThresholdCheck_di
+        bpmnElement: ThresholdCheck
+        bounds:
+          x: 920.0
+          y: 95.0
+          width: 50.0
+          height: 50.0
+      - id: TriggerScaling_di
+        bpmnElement: TriggerScaling
+        bounds:
+          x: 1020.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: WaitStabilisation_di
+        bpmnElement: WaitStabilisation
+        bounds:
+          x: 1190.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: EndSituation_di
+        bpmnElement: EndSituation
+        bounds:
+          x: 1360.0
+          y: 102.0
+          width: 36.0
+          height: 36.0
+      edges:
+      - id: Flow_ToRequestsArrive_di
+        bpmnElement: Flow_ToRequestsArrive
+        waypoints:
+        - x: 186.0
+          y: 120.0
+        - x: 240.0
+          y: 120.0
+      - id: Flow_ToKWOKProcess_di
+        bpmnElement: Flow_ToKWOKProcess
+        waypoints:
+        - x: 360.0
+          y: 120.0
+        - x: 410.0
+          y: 120.0
+      - id: Flow_ToProcessRequests_di
+        bpmnElement: Flow_ToProcessRequests
+        waypoints:
+        - x: 530.0
+          y: 120.0
+        - x: 580.0
+          y: 120.0
+      - id: Flow_ToMonitor_di
+        bpmnElement: Flow_ToMonitor
+        waypoints:
+        - x: 700.0
+          y: 120.0
+        - x: 750.0
+          y: 120.0
+      - id: Flow_ToThresholdCheck_di
+        bpmnElement: Flow_ToThresholdCheck
+        waypoints:
+        - x: 870.0
+          y: 120.0
+        - x: 920.0
+          y: 120.0
+      - id: Flow_Yes_Scaling_di
+        bpmnElement: Flow_Yes_Scaling
+        waypoints:
+        - x: 970.0
+          y: 120.0
+        - x: 1020.0
+          y: 120.0
+      - id: Flow_LoopBack_di
+        bpmnElement: Flow_LoopBack
+        waypoints:
+        - x: 945.0
+          y: 145.0
+        - x: 945.0
+          y: 200.0
+        - x: 810.0
+          y: 200.0
+        - x: 810.0
+          y: 160.0
+      - id: Flow_ToWaitStabilisation_di
+        bpmnElement: Flow_ToWaitStabilisation
+        waypoints:
+        - x: 1140.0
+          y: 120.0
+        - x: 1190.0
+          y: 120.0
+      - id: Flow_ToEnd_di
+        bpmnElement: Flow_ToEnd
+        waypoints:
+        - x: 1310.0
+          y: 120.0
+        - x: 1360.0
+          y: 120.0
+owls:
+  source: pipeline_output/Flooded_Frontend_hpa.owl
+  executionMode: sequential
+  controlConstructs:
+  - owlsType: Sequence
+    id: bpmn:Seq_1
+    label: 'Sequential chain: StartSituation to ProcessRequests'
+    components:
+    - bpmn:StartSituation
+    - bpmn:DDoSRequestsArrive
+    - bpmn:KWOKPodsProcess
+    - bpmn:ProcessRequests
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_2
+    label: 'If-Then-Else: Threshold Exceeded?'
+    ifCondition: 'Yes'
+    then: bpmn:TriggerScaling
+    else: bpmn:MonitorResources
+  controlFlowSummary:
+    types:
+    - sequential
+    sequential: 2
+    conditional: 0
+    parallel: 0
+    loop: 0
+    owlsConstructs:
+      If-Then-Else: 1
+      Sequence: 1
+    description: sequential task chains
+  processes:
+  - id: bpmn:StartSituation
+    type: event
+    name: Start Situation
+    controlFlow: sequential
+    precedes: bpmn:DDoSRequestsArrive
+  - id: bpmn:EndSituation
+    type: event
+    name: End Situation
+    controlFlow: sequential
+  - id: bpmn:_kat_process_config
+    type: activity
+    name: KAT Process Configuration
+    controlFlow: sequential
+  - id: bpmn:ThresholdCheck
+    type: gateway
+    name: Threshold Exceeded?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:TriggerScaling
+    - bpmn:MonitorResources
+    condition: 'Yes'
+deployment:
+  cpuStart: 10m
+  memoryStart: 100Mi
+  cpuRequest: 50m
+  memoryRequest: 200Mi
+  cpuLimit: 100m
+  memoryLimit: 400Mi
+autoscaler:
+  type: hpa
+  hpaMinReplicas: 2
+  hpaMaxReplicas: 10
+  hpaCPUAverage: '70'
+workRequests:
+  distribution: uniform
+  timeframe: 300
+  requests: 400
+  workProcessTime: 5
+  workProcessCPU: 25m
+  workProcessMemory: 60Mi

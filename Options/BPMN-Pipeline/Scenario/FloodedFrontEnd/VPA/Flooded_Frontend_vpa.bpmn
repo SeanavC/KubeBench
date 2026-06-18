@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kat="http://kent.ac.uk/kat/bpmn" id="Definitions_FloodedFrontend" targetNamespace="http://example.com/bpmn" exporter="Camunda Modeler" exporterVersion="5.43.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+  <bpmn:process id="FloodedFrontendSituation" name="Flooded Frontend (DDoS) Situation" isExecutable="true">
+
+    
+    <bpmn:extensionElements>
+      <kat:autoscaler type="vpa" vpaMinCPU="25m" vpaMaxCPU="800m" vpaMinMemory="100Mi" vpaMaxMemory="2000Mi" />
+    </bpmn:extensionElements>
+
+    
+    <bpmn:startEvent id="StartSituation" name="Start Situation">
+      <bpmn:outgoing>Flow_ToRequestsArrive</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:endEvent id="EndSituation" name="End Situation">
+      <bpmn:incoming>Flow_ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+
+    
+
+    
+    <bpmn:serviceTask id="DDoSRequestsArrive" name="DDoS Requests Arrive">
+      <bpmn:extensionElements>
+        <kat:resource cpuStart="10m" memoryStart="64Mi" cpuRequest="75m" cpuLimit="300m" memoryRequest="200Mi" memoryLimit="800Mi" />
+        <kat:workload distribution="random" timeframe="180" requests="500" workProcessTime="4" workProcessCPU="15m" workProcessMemory="30Mi" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToRequestsArrive</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToKWOKProcess</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    
+    <bpmn:serviceTask id="KWOKPodsProcess" name="KWOK Pods Process Requests">
+      <bpmn:incoming>Flow_ToKWOKProcess</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToProcessRequests</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="ProcessRequests" name="Process Frontend Requests">
+      <bpmn:incoming>Flow_ToProcessRequests</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToMonitor</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    
+    <bpmn:serviceTask id="MonitorResources" name="Monitor Resource Usage (CPU/Memory)">
+      <bpmn:incoming>Flow_ToMonitor</bpmn:incoming>
+      <bpmn:incoming>Flow_LoopBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToThresholdCheck</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    
+    <bpmn:exclusiveGateway id="ThresholdCheck" name="Threshold Exceeded?">
+      <bpmn:incoming>Flow_ToThresholdCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_Yes_Scaling</bpmn:outgoing>
+      <bpmn:outgoing>Flow_LoopBack</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    
+    <bpmn:serviceTask id="TriggerScaling" name="Trigger Scaling Event">
+      <bpmn:incoming>Flow_Yes_Scaling</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToWaitStabilisation</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    
+    <bpmn:serviceTask id="WaitStabilisation" name="Wait for Stabilisation">
+      <bpmn:incoming>Flow_ToWaitStabilisation</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    
+    <bpmn:sequenceFlow id="Flow_ToRequestsArrive" sourceRef="StartSituation" targetRef="DDoSRequestsArrive" />
+    <bpmn:sequenceFlow id="Flow_ToKWOKProcess" sourceRef="DDoSRequestsArrive" targetRef="KWOKPodsProcess" />
+    <bpmn:sequenceFlow id="Flow_ToProcessRequests" sourceRef="KWOKPodsProcess" targetRef="ProcessRequests" />
+    <bpmn:sequenceFlow id="Flow_ToMonitor" sourceRef="ProcessRequests" targetRef="MonitorResources" />
+    <bpmn:sequenceFlow id="Flow_ToThresholdCheck" sourceRef="MonitorResources" targetRef="ThresholdCheck" />
+
+    
+    <bpmn:sequenceFlow id="Flow_Yes_Scaling" name="Yes" sourceRef="ThresholdCheck" targetRef="TriggerScaling" />
+
+    
+    <bpmn:sequenceFlow id="Flow_LoopBack" name="No" sourceRef="ThresholdCheck" targetRef="MonitorResources" />
+
+    <bpmn:sequenceFlow id="Flow_ToWaitStabilisation" sourceRef="TriggerScaling" targetRef="WaitStabilisation" />
+    <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="WaitStabilisation" targetRef="EndSituation" />
+
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_FloodedFrontend">
+    <bpmndi:BPMNPlane id="BPMNPlane_FloodedFrontend" bpmnElement="FloodedFrontendSituation">
+      <bpmndi:BPMNShape id="StartSituation_di" bpmnElement="StartSituation">
+        <dc:Bounds x="150" y="102" width="36" height="36" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DDoSRequestsArrive_di" bpmnElement="DDoSRequestsArrive">
+        <dc:Bounds x="240" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KWOKPodsProcess_di" bpmnElement="KWOKPodsProcess">
+        <dc:Bounds x="410" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ProcessRequests_di" bpmnElement="ProcessRequests">
+        <dc:Bounds x="580" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MonitorResources_di" bpmnElement="MonitorResources">
+        <dc:Bounds x="750" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ThresholdCheck_di" bpmnElement="ThresholdCheck" isMarkerVisible="true">
+        <dc:Bounds x="920" y="95" width="50" height="50" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TriggerScaling_di" bpmnElement="TriggerScaling">
+        <dc:Bounds x="1020" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="WaitStabilisation_di" bpmnElement="WaitStabilisation">
+        <dc:Bounds x="1190" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndSituation_di" bpmnElement="EndSituation">
+        <dc:Bounds x="1360" y="102" width="36" height="36" />
+      <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_ToRequestsArrive_di" bpmnElement="Flow_ToRequestsArrive">
+        <di:waypoint x="186" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToKWOKProcess_di" bpmnElement="Flow_ToKWOKProcess">
+        <di:waypoint x="360" y="120" />
+        <di:waypoint x="410" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToProcessRequests_di" bpmnElement="Flow_ToProcessRequests">
+        <di:waypoint x="530" y="120" />
+        <di:waypoint x="580" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToMonitor_di" bpmnElement="Flow_ToMonitor">
+        <di:waypoint x="700" y="120" />
+        <di:waypoint x="750" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToThresholdCheck_di" bpmnElement="Flow_ToThresholdCheck">
+        <di:waypoint x="870" y="120" />
+        <di:waypoint x="920" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Yes_Scaling_di" bpmnElement="Flow_Yes_Scaling">
+        <di:waypoint x="970" y="120" />
+        <di:waypoint x="1020" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LoopBack_di" bpmnElement="Flow_LoopBack">
+        <di:waypoint x="945" y="145" />
+        <di:waypoint x="945" y="200" />
+        <di:waypoint x="810" y="200" />
+        <di:waypoint x="810" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToWaitStabilisation_di" bpmnElement="Flow_ToWaitStabilisation">
+        <di:waypoint x="1140" y="120" />
+        <di:waypoint x="1190" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEnd_di" bpmnElement="Flow_ToEnd">
+        <di:waypoint x="1310" y="120" />
+        <di:waypoint x="1360" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

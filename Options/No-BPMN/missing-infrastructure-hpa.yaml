@@ -1,0 +1,27 @@
+schemaVersion: v1.0
+title: "Missing Infrastructure"
+applicationType: stateless
+deployment:
+    cpuStart: 10m
+    memoryStart: 100Mi
+    cpuRequest: 300m
+    memoryRequest: 400Mi
+    cpuLimit: 600m
+    memoryLimit: 500Mi
+    externalInfrastructure:
+        memoryUsage: 3Mi
+        cpuUsage: 5m
+        unavailableFrom: 20
+        unavailableFor: 120
+autoscaler:
+    type: hpa 
+    hpaMinReplicas: 1 
+    hpaMaxReplicas: 5 
+    hpaMemoryAverage: 400Mi
+workRequests:
+    distribution: random
+    timeframe: 240
+    requests: 400
+    workProcessTime: 6
+    workProcessCPU: 10m 
+    workProcessMemory: 25Mi

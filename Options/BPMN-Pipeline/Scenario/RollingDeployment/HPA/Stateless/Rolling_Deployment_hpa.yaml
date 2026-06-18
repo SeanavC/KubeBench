@@ -1,0 +1,715 @@
+schemaVersion: v2.0
+title: Rolling Deployment hpa
+applicationType: stateless
+bpmn:
+  definitions:
+    id: Definitions_RollingDeployment
+    targetNamespace: http://example.com/bpmn
+    exporter: Camunda Modeler
+    exporterVersion: 5.43.1
+  processes:
+  - id: RollingDeploymentSituation
+    name: "Rolling Deployment (v1\u2192v2)"
+    isExecutable: 'true'
+    flowElements:
+      events:
+      - id: StartSituation
+        type: startEvent
+        name: start event
+        outgoing:
+        - Flow_1
+      - id: End
+        type: endEvent
+        name: End
+        incoming:
+        - Flow_11
+      - id: V1Steady
+        type: intermediateCatchEvent
+        name: v1 Steady (30s)
+        incoming:
+        - Flow_1osrxy6
+        outgoing:
+        - Flow_4
+      - id: V2Steady
+        type: intermediateCatchEvent
+        name: v2 Steady (30s)
+        incoming:
+        - Flow_09v1sdu
+        outgoing:
+        - Flow_10
+      tasks:
+      - id: DeployV1
+        type: serviceTask
+        name: Deploy v1
+        incoming:
+        - Flow_1
+        outgoing:
+        - Flow_2
+      - id: StartWorkload
+        type: serviceTask
+        name: KWOK Pods Receive Requests
+        incoming:
+        - Flow_2
+        outgoing:
+        - Flow_3
+      - id: TriggerRollout
+        type: serviceTask
+        name: Trigger Rolling Deployment
+        incoming:
+        - Flow_4
+        outgoing:
+        - Flow_5
+        - Flow_0rgeztc
+      - id: RollingUpdate
+        type: serviceTask
+        name: "Execute Rolling Update (v1\u2192v2)"
+        incoming:
+        - Flow_5
+        - Flow_0z9xbid
+        outgoing:
+        - Flow_6
+      - id: AutoscalerScale
+        type: serviceTask
+        name: Autoscaler Scales During Rollout
+        incoming:
+        - Flow_Yes
+        outgoing:
+        - Flow_8
+      - id: CollectMetrics
+        type: serviceTask
+        name: Collect Rollout Metrics
+        incoming:
+        - Flow_1f6gatp
+        - Flow_10gsuhx
+        outgoing:
+        - Flow_11
+      - id: Activity_1pwaths
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_19frxqk
+        outgoing:
+        - Flow_1osrxy6
+      - id: Activity_000wkxa
+        type: serviceTask
+        name: v1 pods Process requests
+        incoming:
+        - Flow_0rgeztc
+        outgoing:
+        - Flow_0z9xbid
+        - Flow_088fohi
+      - id: Activity_069gdz4
+        type: serviceTask
+        name: Monitor v2 pods (Not ready to serve)
+        incoming:
+        - Flow_6
+        outgoing:
+        - Flow_0tpppd8
+      - id: Activity_0cywtux
+        type: serviceTask
+        name: Pods Process Requests
+        incoming:
+        - Flow_3
+        outgoing:
+        - Flow_19frxqk
+      - id: Activity_02ilv4q
+        type: serviceTask
+        name: V2 Pods ready to serve requests
+        incoming:
+        - Flow_0tpppd8
+        outgoing:
+        - Flow_09v1sdu
+      - id: Activity_1eyrboj
+        type: serviceTask
+        name: Autoscaler Scales During Rollout
+        incoming:
+        - Flow_0zyf3hz
+        outgoing:
+        - Flow_10gsuhx
+      - id: Activity_1bkttux
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_9
+      - id: Activity_01k500p
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_10
+        outgoing:
+        - Flow_0mja0yi
+      gateways:
+      - id: ThresholdCheck
+        type: exclusiveGateway
+        name: Threshold Exceeded?
+        incoming:
+        - Flow_088fohi
+        outgoing:
+        - Flow_Yes
+        - Flow_No
+      - id: Merge
+        type: exclusiveGateway
+        incoming:
+        - Flow_No
+        - Flow_8
+        outgoing:
+        - Flow_9
+      - id: Gateway_0swc9ga
+        type: exclusiveGateway
+        incoming:
+        - Flow_0mja0yi
+        outgoing:
+        - Flow_1f6gatp
+        - Flow_0zyf3hz
+    sequenceFlows:
+    - id: Flow_1
+      sourceRef: StartSituation
+      targetRef: DeployV1
+    - id: Flow_2
+      sourceRef: DeployV1
+      targetRef: StartWorkload
+    - id: Flow_3
+      sourceRef: StartWorkload
+      targetRef: Activity_0cywtux
+    - id: Flow_4
+      sourceRef: V1Steady
+      targetRef: TriggerRollout
+    - id: Flow_5
+      sourceRef: TriggerRollout
+      targetRef: RollingUpdate
+    - id: Flow_6
+      sourceRef: RollingUpdate
+      targetRef: Activity_069gdz4
+    - id: Flow_Yes
+      sourceRef: ThresholdCheck
+      targetRef: AutoscalerScale
+      conditionExpression: 'Yes'
+    - id: Flow_No
+      sourceRef: ThresholdCheck
+      targetRef: Merge
+      conditionExpression: 'No'
+    - id: Flow_8
+      sourceRef: AutoscalerScale
+      targetRef: Merge
+    - id: Flow_9
+      sourceRef: Merge
+      targetRef: Activity_1bkttux
+    - id: Flow_10
+      sourceRef: V2Steady
+      targetRef: Activity_01k500p
+    - id: Flow_11
+      sourceRef: CollectMetrics
+      targetRef: End
+    - id: Flow_1osrxy6
+      sourceRef: Activity_1pwaths
+      targetRef: V1Steady
+    - id: Flow_19frxqk
+      sourceRef: Activity_0cywtux
+      targetRef: Activity_1pwaths
+    - id: Flow_0rgeztc
+      sourceRef: TriggerRollout
+      targetRef: Activity_000wkxa
+    - id: Flow_0z9xbid
+      sourceRef: Activity_000wkxa
+      targetRef: RollingUpdate
+    - id: Flow_0tpppd8
+      sourceRef: Activity_069gdz4
+      targetRef: Activity_02ilv4q
+    - id: Flow_09v1sdu
+      sourceRef: Activity_02ilv4q
+      targetRef: V2Steady
+    - id: Flow_1f6gatp
+      sourceRef: Gateway_0swc9ga
+      targetRef: CollectMetrics
+    - id: Flow_0zyf3hz
+      sourceRef: Gateway_0swc9ga
+      targetRef: Activity_1eyrboj
+    - id: Flow_10gsuhx
+      sourceRef: Activity_1eyrboj
+      targetRef: CollectMetrics
+    - id: Flow_088fohi
+      sourceRef: Activity_000wkxa
+      targetRef: ThresholdCheck
+    - id: Flow_0mja0yi
+      sourceRef: Activity_01k500p
+      targetRef: Gateway_0swc9ga
+  diagram:
+    planes:
+    - id: Plane
+      bpmnElement: RollingDeploymentSituation
+      shapes:
+      - id: StartSituation_di
+        bpmnElement: StartSituation
+        bounds:
+          x: 282.0
+          y: 332.0
+          width: 36.0
+          height: 36.0
+      - id: DeployV1_di
+        bpmnElement: DeployV1
+        bounds:
+          x: 390.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: StartWorkload_di
+        bpmnElement: StartWorkload
+        bounds:
+          x: 570.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: V1Steady_di
+        bpmnElement: V1Steady
+        bounds:
+          x: 1052.0
+          y: 332.0
+          width: 36.0
+          height: 36.0
+      - id: TriggerRollout_di
+        bpmnElement: TriggerRollout
+        bounds:
+          x: 1140.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: RollingUpdate_di
+        bpmnElement: RollingUpdate
+        bounds:
+          x: 1290.0
+          y: 310.0
+          width: 120.0
+          height: 80.0
+      - id: ThresholdCheck_di
+        bpmnElement: ThresholdCheck
+        bounds:
+          x: 1615.0
+          y: 325.0
+          width: 50.0
+          height: 50.0
+      - id: AutoscalerScale_di
+        bpmnElement: AutoscalerScale
+        bounds:
+          x: 1720.0
+          y: 210.0
+          width: 120.0
+          height: 80.0
+      - id: Merge_di
+        bpmnElement: Merge
+        bounds:
+          x: 1885.0
+          y: 325.0
+          width: 50.0
+          height: 50.0
+      - id: V2Steady_di
+        bpmnElement: V2Steady
+        bounds:
+          x: 2122.0
+          y: 332.0
+          width: 36.0
+          height: 36.0
+      - id: CollectMetrics_di
+        bpmnElement: CollectMetrics
+        bounds:
+          x: 2620.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: End_di
+        bpmnElement: End
+        bounds:
+          x: 2822.0
+          y: 332.0
+          width: 36.0
+          height: 36.0
+      - id: BPMNShape_0b7x0tm
+        bpmnElement: Activity_1pwaths
+        bounds:
+          x: 910.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_14ti39r
+        bpmnElement: Activity_000wkxa
+        bounds:
+          x: 1230.0
+          y: 440.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_11quwxj
+        bpmnElement: Activity_069gdz4
+        bounds:
+          x: 1460.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0qph84a
+        bpmnElement: Activity_0cywtux
+        bounds:
+          x: 750.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_04juzch
+        bpmnElement: Activity_02ilv4q
+        bounds:
+          x: 1570.0
+          y: 80.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0wdg3lx
+        bpmnElement: Gateway_0swc9ga
+        bounds:
+          x: 2345.0
+          y: 325.0
+          width: 50.0
+          height: 50.0
+      - id: BPMNShape_1vntua1
+        bpmnElement: Activity_1eyrboj
+        bounds:
+          x: 2390.0
+          y: 170.0
+          width: 120.0
+          height: 80.0
+      - id: BPMNShape_144xn28
+        bpmnElement: Activity_1bkttux
+        bounds:
+          x: 1990.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0ku0zum
+        bpmnElement: Activity_01k500p
+        bounds:
+          x: 2190.0
+          y: 310.0
+          width: 100.0
+          height: 80.0
+      - id: TextAnnotation_1w2v1q7_di
+        bpmnElement: TextAnnotation_1w2v1q7
+        bounds:
+          x: 2200.0
+          y: 170.0
+          width: 99.99156545209178
+          height: 29.995360998650472
+      - id: TextAnnotation_1ih38z4_di
+        bpmnElement: TextAnnotation_1ih38z4
+        bounds:
+          x: 2430.0
+          y: 380.0
+          width: 99.99156545209178
+          height: 29.995360998650472
+      - id: TextAnnotation_0n5ijtf_di
+        bpmnElement: TextAnnotation_0n5ijtf
+        bounds:
+          x: 2430.0
+          y: 270.0
+          width: 99.99156545209178
+          height: 40.48582995951417
+      edges:
+      - id: Flow_1_di
+        bpmnElement: Flow_1
+        waypoints:
+        - x: 318.0
+          y: 350.0
+        - x: 390.0
+          y: 350.0
+      - id: Flow_2_di
+        bpmnElement: Flow_2
+        waypoints:
+        - x: 490.0
+          y: 350.0
+        - x: 570.0
+          y: 350.0
+      - id: Flow_3_di
+        bpmnElement: Flow_3
+        waypoints:
+        - x: 670.0
+          y: 350.0
+        - x: 750.0
+          y: 350.0
+      - id: Flow_4_di
+        bpmnElement: Flow_4
+        waypoints:
+        - x: 1088.0
+          y: 350.0
+        - x: 1140.0
+          y: 350.0
+      - id: Flow_5_di
+        bpmnElement: Flow_5
+        waypoints:
+        - x: 1240.0
+          y: 350.0
+        - x: 1290.0
+          y: 350.0
+      - id: Flow_6_di
+        bpmnElement: Flow_6
+        waypoints:
+        - x: 1410.0
+          y: 350.0
+        - x: 1460.0
+          y: 350.0
+      - id: Flow_Yes_di
+        bpmnElement: Flow_Yes
+        waypoints:
+        - x: 1640.0
+          y: 325.0
+        - x: 1640.0
+          y: 250.0
+        - x: 1720.0
+          y: 250.0
+      - id: Flow_No_di
+        bpmnElement: Flow_No
+        waypoints:
+        - x: 1665.0
+          y: 350.0
+        - x: 1885.0
+          y: 350.0
+      - id: Flow_8_di
+        bpmnElement: Flow_8
+        waypoints:
+        - x: 1840.0
+          y: 250.0
+        - x: 1910.0
+          y: 250.0
+        - x: 1910.0
+          y: 325.0
+      - id: Flow_9_di
+        bpmnElement: Flow_9
+        waypoints:
+        - x: 1935.0
+          y: 350.0
+        - x: 1990.0
+          y: 350.0
+      - id: Flow_10_di
+        bpmnElement: Flow_10
+        waypoints:
+        - x: 2158.0
+          y: 350.0
+        - x: 2190.0
+          y: 350.0
+      - id: Flow_11_di
+        bpmnElement: Flow_11
+        waypoints:
+        - x: 2720.0
+          y: 350.0
+        - x: 2822.0
+          y: 350.0
+      - id: Flow_1osrxy6_di
+        bpmnElement: Flow_1osrxy6
+        waypoints:
+        - x: 1010.0
+          y: 350.0
+        - x: 1052.0
+          y: 350.0
+      - id: Flow_19frxqk_di
+        bpmnElement: Flow_19frxqk
+        waypoints:
+        - x: 850.0
+          y: 350.0
+        - x: 910.0
+          y: 350.0
+      - id: Flow_0rgeztc_di
+        bpmnElement: Flow_0rgeztc
+        waypoints:
+        - x: 1190.0
+          y: 390.0
+        - x: 1190.0
+          y: 480.0
+        - x: 1230.0
+          y: 480.0
+      - id: Flow_0z9xbid_di
+        bpmnElement: Flow_0z9xbid
+        waypoints:
+        - x: 1330.0
+          y: 480.0
+        - x: 1350.0
+          y: 480.0
+        - x: 1350.0
+          y: 390.0
+      - id: Flow_0tpppd8_di
+        bpmnElement: Flow_0tpppd8
+        waypoints:
+        - x: 1510.0
+          y: 310.0
+        - x: 1510.0
+          y: 120.0
+        - x: 1570.0
+          y: 120.0
+      - id: Flow_09v1sdu_di
+        bpmnElement: Flow_09v1sdu
+        waypoints:
+        - x: 1670.0
+          y: 120.0
+        - x: 2140.0
+          y: 120.0
+        - x: 2140.0
+          y: 330.0
+      - id: Flow_1f6gatp_di
+        bpmnElement: Flow_1f6gatp
+        waypoints:
+        - x: 2395.0
+          y: 350.0
+        - x: 2620.0
+          y: 350.0
+      - id: Flow_0zyf3hz_di
+        bpmnElement: Flow_0zyf3hz
+        waypoints:
+        - x: 2370.0
+          y: 325.0
+        - x: 2370.0
+          y: 210.0
+        - x: 2390.0
+          y: 210.0
+      - id: Flow_10gsuhx_di
+        bpmnElement: Flow_10gsuhx
+        waypoints:
+        - x: 2510.0
+          y: 210.0
+        - x: 2670.0
+          y: 210.0
+        - x: 2670.0
+          y: 310.0
+      - id: Flow_088fohi_di
+        bpmnElement: Flow_088fohi
+        waypoints:
+        - x: 1330.0
+          y: 480.0
+        - x: 1640.0
+          y: 480.0
+        - x: 1640.0
+          y: 375.0
+      - id: Flow_0mja0yi_di
+        bpmnElement: Flow_0mja0yi
+        waypoints:
+        - x: 2290.0
+          y: 350.0
+        - x: 2345.0
+          y: 350.0
+      - id: Association_0o3yas3_di
+        bpmnElement: Association_0o3yas3
+        waypoints:
+        - x: 2370.0
+          y: 243.0
+        - x: 2281.0
+          y: 200.0
+      - id: Association_1gbpx1e_di
+        bpmnElement: Association_1gbpx1e
+        waypoints:
+        - x: 2508.0
+          y: 350.0
+        - x: 2489.0
+          y: 380.0
+      - id: Association_018q9c4_di
+        bpmnElement: Association_018q9c4
+        waypoints:
+        - x: 2386.0
+          y: 341.0
+        - x: 2437.0
+          y: 310.0
+owls:
+  source: pipeline_output/Rolling_Deployment_hpa.owl
+  executionMode: sequential
+  controlConstructs:
+  - owlsType: Sequence
+    id: bpmn:Seq_1
+    label: 'Sequential chain: StartSituation to TriggerRollout'
+    components:
+    - bpmn:StartSituation
+    - bpmn:DeployV1
+    - bpmn:StartWorkload
+    - bpmn:Activity_0cywtux
+    - bpmn:Activity_1pwaths
+    - bpmn:V1Steady
+    - bpmn:TriggerRollout
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_2
+    label: 'If-Then-Else: Threshold Exceeded?'
+    ifCondition: 'Yes'
+    then: bpmn:AutoscalerScale
+    else: bpmn:Merge
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_3
+    label: 'If-Then-Else: XOR'
+    ifCondition: conditionTrue
+    then: bpmn:CollectMetrics
+    else: bpmn:Activity_1eyrboj
+  controlFlowSummary:
+    types:
+    - conditional
+    - sequential
+    sequential: 5
+    conditional: 1
+    parallel: 0
+    loop: 0
+    owlsConstructs:
+      If-Then-Else: 2
+      Sequence: 1
+    description: sequential task chains, conditional branching (XOR/OR gateway)
+  processes:
+  - id: bpmn:StartSituation
+    type: event
+    name: start event
+    controlFlow: sequential
+    precedes: bpmn:DeployV1
+  - id: bpmn:End
+    type: event
+    name: End
+    controlFlow: sequential
+  - id: bpmn:V1Steady
+    type: activity
+    name: v1 Steady (30s)
+    controlFlow: sequential
+    precedes: bpmn:TriggerRollout
+  - id: bpmn:V2Steady
+    type: activity
+    name: v2 Steady (30s)
+    controlFlow: sequential
+    precedes: bpmn:Activity_01k500p
+  - id: bpmn:_kat_process_config
+    type: activity
+    name: KAT Process Configuration
+    controlFlow: sequential
+  - id: bpmn:ThresholdCheck
+    type: gateway
+    name: Threshold Exceeded?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:AutoscalerScale
+    - bpmn:Merge
+    condition: 'Yes'
+  - id: bpmn:Merge
+    type: gateway
+    name: XOR
+    controlFlow: conditional
+    gatewayType: exclusive
+    triggers:
+    - bpmn:Activity_1bkttux
+  - id: bpmn:Gateway_0swc9ga
+    type: gateway
+    name: XOR
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:CollectMetrics
+    - bpmn:Activity_1eyrboj
+deployment:
+  cpuStart: 10m
+  memoryStart: 100Mi
+  cpuRequest: 50m
+  memoryRequest: 200Mi
+  cpuLimit: 100m
+  memoryLimit: 400Mi
+autoscaler:
+  type: hpa
+  hpaMinReplicas: 2
+  hpaMaxReplicas: 10
+  hpaCPUAverage: '70'
+workRequests:
+  distribution: uniform
+  timeframe: 300
+  requests: 400
+  workProcessTime: 5
+  workProcessCPU: 25m
+  workProcessMemory: 60Mi

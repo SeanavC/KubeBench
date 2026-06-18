@@ -1,0 +1,994 @@
+schemaVersion: v2.0
+title: Failure Injection vpa
+applicationType: stateless
+bpmn:
+  definitions:
+    id: Definitions_1ulz38h
+    targetNamespace: http://example.com/bpmn
+    exporter: Camunda Modeler
+    exporterVersion: 5.43.1
+  processes:
+  - id: Process_0u0eeqz
+    isExecutable: 'true'
+    flowElements:
+      events:
+      - id: StartEvent_1
+        type: startEvent
+        outgoing:
+        - Flow_0ery3pe
+      - id: Event_030l1r6
+        type: endEvent
+        incoming:
+        - Flow_1qnar9b
+        - Flow_1hsgpcn
+      - id: Event_0l89hll
+        type: intermediateCatchEvent
+        name: Pod Stabilisation
+        incoming:
+        - Flow_0etym6a
+        outgoing:
+        - Flow_02zti6d
+      - id: Event_1665180
+        type: intermediateCatchEvent
+        name: Pod Stabilisation
+        incoming:
+        - Flow_0glrpzp
+        outgoing:
+        - Flow_0lf372c
+      tasks:
+      - id: Activity_0s9qhm3
+        type: serviceTask
+        name: Generate Uniform Workload
+        incoming:
+        - Flow_0ery3pe
+        outgoing:
+        - Flow_0o8bpd5
+      - id: Activity_16yvyqe
+        type: serviceTask
+        name: Pod 3 Process Requests
+        incoming:
+        - Flow_1ui3pvl
+        outgoing:
+        - Flow_1gnnlz7
+      - id: Activity_1499w4w
+        type: serviceTask
+        name: Pod 2 Process Requests
+        incoming:
+        - Flow_1269a1f
+        outgoing:
+        - Flow_1w5904s
+      - id: Activity_1hwr3ll
+        type: serviceTask
+        name: Pod 1 Process Requests
+        incoming:
+        - Flow_1lnq45r
+        outgoing:
+        - Flow_0bqx9sa
+      - id: Activity_1tuplch
+        type: serviceTask
+        name: KWOK Pods Receive Requests
+        incoming:
+        - Flow_0o8bpd5
+        outgoing:
+        - Flow_1ui3pvl
+        - Flow_1269a1f
+        - Flow_1lnq45r
+      - id: Activity_1lhs8n1
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_1gnnlz7
+        - Flow_1w5904s
+        - Flow_0bqx9sa
+        - Flow_1913yl1
+        outgoing:
+        - Flow_1yn9xmh
+      - id: Activity_0jawt74
+        type: serviceTask
+        name: Inject Pod Restart Failure 20%{Failure Rate}
+        incoming:
+        - Flow_0q02wbe
+        outgoing:
+        - Flow_0shp1zk
+        - Flow_1egeu94
+      - id: Activity_15hhdl0
+        type: serviceTask
+        name: Pod 1
+        incoming:
+        - Flow_0shp1zk
+        outgoing:
+        - Flow_1o8j650
+      - id: Activity_1tqcw2k
+        type: serviceTask
+        name: Pod 2
+        incoming:
+        - Flow_1egeu94
+        outgoing:
+        - Flow_03f58l3
+      - id: Activity_0t8rhfs
+        type: serviceTask
+        name: Pod 3
+        incoming:
+        - Flow_1k0brkz
+        outgoing:
+        - Flow_1pezaej
+      - id: Activity_1jeddjl
+        type: serviceTask
+        name: Pod 1 is terminated
+        incoming:
+        - Flow_1o8j650
+        outgoing:
+        - Flow_1wly4pt
+      - id: Activity_1a6kz13
+        type: serviceTask
+        name: New Pod 1 Created
+        incoming:
+        - Flow_1wly4pt
+        outgoing:
+        - Flow_0etym6a
+      - id: Activity_18enu88
+        type: serviceTask
+        name: Monitor Resource Usage During Failure
+        incoming:
+        - Flow_1pezaej
+        outgoing:
+        - Flow_08f2ayn
+      - id: Activity_0y8dyeq
+        type: serviceTask
+        name: Pod 2 is terminated
+        incoming:
+        - Flow_03f58l3
+        outgoing:
+        - Flow_1ynk7mf
+      - id: Activity_006h2dh
+        type: serviceTask
+        name: New Pod 2 Created
+        incoming:
+        - Flow_1ynk7mf
+        outgoing:
+        - Flow_0glrpzp
+      - id: Activity_1lrprmj
+        type: serviceTask
+        name: HPA/VPA Upscaling event
+        incoming:
+        - Flow_1klohy6
+        outgoing:
+        - Flow_0ulw2my
+        - Flow_19c9fh0
+      - id: Activity_15jhxha
+        type: serviceTask
+        name: VPA Upscaling event
+        incoming:
+        - Flow_0ulw2my
+        outgoing:
+        - Flow_01jxzsr
+      - id: Activity_1y3s9n3
+        type: serviceTask
+        name: HPA Upscaling event
+        incoming:
+        - Flow_19c9fh0
+        outgoing:
+        - Flow_0k5ub54
+        - Flow_1kirmp2
+      - id: Activity_0hxs162
+        type: serviceTask
+        name: Evict Pods and upgrade resources
+        incoming:
+        - Flow_01jxzsr
+        outgoing:
+        - Flow_06rbz2v
+      - id: Activity_117nnea
+        type: serviceTask
+        name: Pod 4 is created
+        incoming:
+        - Flow_0k5ub54
+        outgoing:
+        - Flow_1erosp1
+      - id: Activity_002fm2n
+        type: serviceTask
+        name: Monitor usage
+        incoming:
+        - Flow_1erosp1
+        - Flow_0n8ykme
+        outgoing:
+        - Flow_1qnar9b
+      - id: Activity_17jn2id
+        type: serviceTask
+        name: Monitor usage
+        incoming:
+        - Flow_06rbz2v
+        outgoing:
+        - Flow_1hsgpcn
+      - id: Activity_00bzrqa
+        type: serviceTask
+        name: Pod 5 is created
+        incoming:
+        - Flow_1kirmp2
+        outgoing:
+        - Flow_0n8ykme
+      gateways:
+      - id: Gateway_17y72ou
+        type: exclusiveGateway
+        incoming:
+        - Flow_1yn9xmh
+        outgoing:
+        - Flow_1913yl1
+        - Flow_0q02wbe
+        - Flow_1k0brkz
+      - id: Gateway_0yt03yf
+        type: exclusiveGateway
+        incoming:
+        - Flow_02zti6d
+        - Flow_08f2ayn
+        - Flow_0lf372c
+        outgoing:
+        - Flow_1klohy6
+    sequenceFlows:
+    - id: Flow_0o8bpd5
+      sourceRef: Activity_0s9qhm3
+      targetRef: Activity_1tuplch
+    - id: Flow_1ui3pvl
+      sourceRef: Activity_1tuplch
+      targetRef: Activity_16yvyqe
+    - id: Flow_1gnnlz7
+      sourceRef: Activity_16yvyqe
+      targetRef: Activity_1lhs8n1
+    - id: Flow_1269a1f
+      sourceRef: Activity_1tuplch
+      targetRef: Activity_1499w4w
+    - id: Flow_1w5904s
+      sourceRef: Activity_1499w4w
+      targetRef: Activity_1lhs8n1
+    - id: Flow_1lnq45r
+      sourceRef: Activity_1tuplch
+      targetRef: Activity_1hwr3ll
+    - id: Flow_0bqx9sa
+      sourceRef: Activity_1hwr3ll
+      targetRef: Activity_1lhs8n1
+    - id: Flow_1913yl1
+      sourceRef: Gateway_17y72ou
+      targetRef: Activity_1lhs8n1
+    - id: Flow_1yn9xmh
+      sourceRef: Activity_1lhs8n1
+      targetRef: Gateway_17y72ou
+    - id: Flow_0q02wbe
+      sourceRef: Gateway_17y72ou
+      targetRef: Activity_0jawt74
+    - id: Flow_1k0brkz
+      sourceRef: Gateway_17y72ou
+      targetRef: Activity_0t8rhfs
+    - id: Flow_0shp1zk
+      sourceRef: Activity_0jawt74
+      targetRef: Activity_15hhdl0
+    - id: Flow_1egeu94
+      sourceRef: Activity_0jawt74
+      targetRef: Activity_1tqcw2k
+    - id: Flow_1o8j650
+      sourceRef: Activity_15hhdl0
+      targetRef: Activity_1jeddjl
+    - id: Flow_03f58l3
+      sourceRef: Activity_1tqcw2k
+      targetRef: Activity_0y8dyeq
+    - id: Flow_1pezaej
+      sourceRef: Activity_0t8rhfs
+      targetRef: Activity_18enu88
+    - id: Flow_1wly4pt
+      sourceRef: Activity_1jeddjl
+      targetRef: Activity_1a6kz13
+    - id: Flow_0etym6a
+      sourceRef: Activity_1a6kz13
+      targetRef: Event_0l89hll
+    - id: Flow_02zti6d
+      sourceRef: Event_0l89hll
+      targetRef: Gateway_0yt03yf
+    - id: Flow_08f2ayn
+      sourceRef: Activity_18enu88
+      targetRef: Gateway_0yt03yf
+    - id: Flow_0lf372c
+      sourceRef: Event_1665180
+      targetRef: Gateway_0yt03yf
+    - id: Flow_1klohy6
+      sourceRef: Gateway_0yt03yf
+      targetRef: Activity_1lrprmj
+    - id: Flow_1ynk7mf
+      sourceRef: Activity_0y8dyeq
+      targetRef: Activity_006h2dh
+    - id: Flow_0glrpzp
+      sourceRef: Activity_006h2dh
+      targetRef: Event_1665180
+    - id: Flow_0ulw2my
+      sourceRef: Activity_1lrprmj
+      targetRef: Activity_15jhxha
+    - id: Flow_19c9fh0
+      sourceRef: Activity_1lrprmj
+      targetRef: Activity_1y3s9n3
+    - id: Flow_01jxzsr
+      sourceRef: Activity_15jhxha
+      targetRef: Activity_0hxs162
+    - id: Flow_0k5ub54
+      sourceRef: Activity_1y3s9n3
+      targetRef: Activity_117nnea
+    - id: Flow_1kirmp2
+      sourceRef: Activity_1y3s9n3
+      targetRef: Activity_00bzrqa
+    - id: Flow_06rbz2v
+      sourceRef: Activity_0hxs162
+      targetRef: Activity_17jn2id
+    - id: Flow_1erosp1
+      sourceRef: Activity_117nnea
+      targetRef: Activity_002fm2n
+    - id: Flow_0n8ykme
+      sourceRef: Activity_00bzrqa
+      targetRef: Activity_002fm2n
+    - id: Flow_1qnar9b
+      sourceRef: Activity_002fm2n
+      targetRef: Event_030l1r6
+    - id: Flow_1hsgpcn
+      sourceRef: Activity_17jn2id
+      targetRef: Event_030l1r6
+    - id: Flow_0ery3pe
+      sourceRef: StartEvent_1
+      targetRef: Activity_0s9qhm3
+  diagram:
+    planes:
+    - id: BPMNPlane_1
+      bpmnElement: Process_0u0eeqz
+      shapes:
+      - id: BPMNShape_0r6uac3
+        bpmnElement: Activity_0s9qhm3
+        bounds:
+          x: 400.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1jgq2q3
+        bpmnElement: Activity_16yvyqe
+        bounds:
+          x: 730.0
+          y: 380.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1eqhb9l
+        bpmnElement: Activity_1499w4w
+        bounds:
+          x: 730.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0djmkis
+        bpmnElement: Activity_1hwr3ll
+        bounds:
+          x: 730.0
+          y: 80.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0mvk7a4
+        bpmnElement: Activity_1tuplch
+        bounds:
+          x: 560.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_13l4smc
+        bpmnElement: Activity_1lhs8n1
+        bounds:
+          x: 950.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1cdfnt8
+        bpmnElement: Gateway_17y72ou
+        bounds:
+          x: 1225.0
+          y: 245.0
+          width: 50.0
+          height: 50.0
+      - id: BPMNShape_1ag0jdf
+        bpmnElement: Activity_0jawt74
+        bounds:
+          x: 1360.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0d9cp1n
+        bpmnElement: Activity_15hhdl0
+        bounds:
+          x: 1580.0
+          y: 80.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1o1blep
+        bpmnElement: Activity_1tqcw2k
+        bounds:
+          x: 1580.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0ojxnbx
+        bpmnElement: Activity_0t8rhfs
+        bounds:
+          x: 1580.0
+          y: 380.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1udzwdc
+        bpmnElement: Activity_1jeddjl
+        bounds:
+          x: 1780.0
+          y: 80.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_15pklw0
+        bpmnElement: Activity_1a6kz13
+        bounds:
+          x: 1950.0
+          y: 80.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0c9sqqa
+        bpmnElement: Event_0l89hll
+        bounds:
+          x: 2152.0
+          y: 102.0
+          width: 36.0
+          height: 36.0
+      - id: BPMNShape_0431ccw
+        bpmnElement: Activity_18enu88
+        bounds:
+          x: 1950.0
+          y: 380.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0vcpbu3
+        bpmnElement: Gateway_0yt03yf
+        bounds:
+          x: 2285.0
+          y: 245.0
+          width: 50.0
+          height: 50.0
+      - id: BPMNShape_0gtbyot
+        bpmnElement: Activity_0y8dyeq
+        bounds:
+          x: 1780.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_13bm251
+        bpmnElement: Activity_006h2dh
+        bounds:
+          x: 1950.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0x9zys4
+        bpmnElement: Event_1665180
+        bounds:
+          x: 2152.0
+          y: 252.0
+          width: 36.0
+          height: 36.0
+      - id: BPMNShape_11hzd4s
+        bpmnElement: Activity_1lrprmj
+        bounds:
+          x: 2460.0
+          y: 230.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0xbpjz7
+        bpmnElement: Activity_15jhxha
+        bounds:
+          x: 2670.0
+          y: 100.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0j5tu3b
+        bpmnElement: Activity_1y3s9n3
+        bounds:
+          x: 2670.0
+          y: 350.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0ylvjid
+        bpmnElement: Activity_0hxs162
+        bounds:
+          x: 2930.0
+          y: 100.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_0ks6t57
+        bpmnElement: Activity_117nnea
+        bounds:
+          x: 2920.0
+          y: 350.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1kesqo8
+        bpmnElement: Activity_002fm2n
+        bounds:
+          x: 3170.0
+          y: 350.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1qyroor
+        bpmnElement: Activity_17jn2id
+        bounds:
+          x: 3170.0
+          y: 100.0
+          width: 100.0
+          height: 80.0
+      - id: BPMNShape_1hhuk0p
+        bpmnElement: Event_030l1r6
+        bounds:
+          x: 3392.0
+          y: 252.0
+          width: 36.0
+          height: 36.0
+      - id: BPMNShape_1dja2g9
+        bpmnElement: Activity_00bzrqa
+        bounds:
+          x: 2920.0
+          y: 500.0
+          width: 100.0
+          height: 80.0
+      - id: StartEvent_1_di
+        bpmnElement: StartEvent_1
+        bounds:
+          x: 212.0
+          y: 252.0
+          width: 36.0
+          height: 36.0
+      - id: BPMNShape_1hp282b
+        bpmnElement: TextAnnotation_05ngaoo
+        bounds:
+          x: 1120.0
+          y: 160.0
+          width: 100.0
+          height: 55.0
+      - id: BPMNShape_0zy3jrb
+        bpmnElement: TextAnnotation_06heipc
+        bounds:
+          x: 1095.0
+          y: 440.0
+          width: 100.0
+          height: 40.0
+      - id: BPMNShape_0ptlhxe
+        bpmnElement: TextAnnotation_1jmfvqw
+        bounds:
+          x: 2180.0
+          y: 175.0
+          width: 100.0
+          height: 40.0
+      - id: TextAnnotation_16baq35_di
+        bpmnElement: TextAnnotation_16baq35
+        bounds:
+          x: 2360.0
+          y: 200.0
+          width: 100.0
+          height: 30.0
+      - id: TextAnnotation_1ebsqq8_di
+        bpmnElement: TextAnnotation_1ebsqq8
+        bounds:
+          x: 1268.0
+          y: 180.0
+          width: 100.0
+          height: 30.0
+      - id: TextAnnotation_07qw0pm_di
+        bpmnElement: TextAnnotation_07qw0pm
+        bounds:
+          x: 160.0
+          y: 180.0
+          width: 99.99884173461824
+          height: 29.99907338769459
+      edges:
+      - id: BPMNEdge_1mxu3cw
+        bpmnElement: Association_0tcuzmu
+        waypoints:
+        - x: 1133.0
+          y: 420.0
+        - x: 1133.0
+          y: 440.0
+      - id: BPMNEdge_10wa8yq
+        bpmnElement: Association_17ppot8
+        waypoints:
+        - x: 2297.0
+          y: 258.0
+        - x: 2257.0
+          y: 215.0
+      - id: Association_0zbcx64_di
+        bpmnElement: Association_0zbcx64
+        waypoints:
+        - x: 2398.0
+          y: 270.0
+        - x: 2407.0
+          y: 230.0
+      - id: Association_1q1epwl_di
+        bpmnElement: Association_1q1epwl
+        waypoints:
+        - x: 1318.0
+          y: 270.0
+        - x: 1318.0
+          y: 210.0
+      - id: Association_0uy10q3_di
+        bpmnElement: Association_0uy10q3
+        waypoints:
+        - x: 225.0
+          y: 253.0
+        - x: 214.0
+          y: 210.0
+      - id: Flow_0o8bpd5_di
+        bpmnElement: Flow_0o8bpd5
+        waypoints:
+        - x: 500.0
+          y: 270.0
+        - x: 560.0
+          y: 270.0
+      - id: BPMNEdge_0ry8nhv
+        bpmnElement: Flow_1ui3pvl
+        waypoints:
+        - x: 610.0
+          y: 310.0
+        - x: 610.0
+          y: 420.0
+        - x: 730.0
+          y: 420.0
+      - id: BPMNEdge_1bx8akd
+        bpmnElement: Flow_1gnnlz7
+        waypoints:
+        - x: 830.0
+          y: 420.0
+        - x: 1000.0
+          y: 420.0
+        - x: 1000.0
+          y: 310.0
+      - id: BPMNEdge_1w7zcs5
+        bpmnElement: Flow_1269a1f
+        waypoints:
+        - x: 660.0
+          y: 270.0
+        - x: 730.0
+          y: 270.0
+      - id: BPMNEdge_0c79apt
+        bpmnElement: Flow_1w5904s
+        waypoints:
+        - x: 830.0
+          y: 270.0
+        - x: 950.0
+          y: 270.0
+      - id: BPMNEdge_1obkxnu
+        bpmnElement: Flow_1lnq45r
+        waypoints:
+        - x: 610.0
+          y: 230.0
+        - x: 610.0
+          y: 120.0
+        - x: 730.0
+          y: 120.0
+      - id: BPMNEdge_1kcxrr8
+        bpmnElement: Flow_0bqx9sa
+        waypoints:
+        - x: 830.0
+          y: 120.0
+        - x: 1000.0
+          y: 120.0
+        - x: 1000.0
+          y: 230.0
+      - id: BPMNEdge_1dgopv8
+        bpmnElement: Flow_1913yl1
+        waypoints:
+        - x: 1250.0
+          y: 295.0
+        - x: 1250.0
+          y: 420.0
+        - x: 1000.0
+          y: 420.0
+        - x: 1000.0
+          y: 310.0
+      - id: BPMNEdge_12o9utf
+        bpmnElement: Flow_1yn9xmh
+        waypoints:
+        - x: 1050.0
+          y: 270.0
+        - x: 1225.0
+          y: 270.0
+      - id: BPMNEdge_0xyidtz
+        bpmnElement: Flow_0q02wbe
+        waypoints:
+        - x: 1275.0
+          y: 270.0
+        - x: 1360.0
+          y: 270.0
+      - id: BPMNEdge_04jymf5
+        bpmnElement: Flow_1k0brkz
+        waypoints:
+        - x: 1250.0
+          y: 295.0
+        - x: 1250.0
+          y: 420.0
+        - x: 1580.0
+          y: 420.0
+      - id: BPMNEdge_0cqb618
+        bpmnElement: Flow_0shp1zk
+        waypoints:
+        - x: 1410.0
+          y: 230.0
+        - x: 1410.0
+          y: 120.0
+        - x: 1580.0
+          y: 120.0
+      - id: Flow_1egeu94_di
+        bpmnElement: Flow_1egeu94
+        waypoints:
+        - x: 1460.0
+          y: 270.0
+        - x: 1580.0
+          y: 270.0
+      - id: BPMNEdge_13hvkws
+        bpmnElement: Flow_1o8j650
+        waypoints:
+        - x: 1680.0
+          y: 120.0
+        - x: 1780.0
+          y: 120.0
+      - id: Flow_03f58l3_di
+        bpmnElement: Flow_03f58l3
+        waypoints:
+        - x: 1680.0
+          y: 270.0
+        - x: 1780.0
+          y: 270.0
+      - id: BPMNEdge_163hjoj
+        bpmnElement: Flow_1pezaej
+        waypoints:
+        - x: 1680.0
+          y: 420.0
+        - x: 1950.0
+          y: 420.0
+      - id: BPMNEdge_1ncisqi
+        bpmnElement: Flow_1wly4pt
+        waypoints:
+        - x: 1880.0
+          y: 120.0
+        - x: 1950.0
+          y: 120.0
+      - id: BPMNEdge_1g5lk1i
+        bpmnElement: Flow_0etym6a
+        waypoints:
+        - x: 2050.0
+          y: 120.0
+        - x: 2152.0
+          y: 120.0
+      - id: BPMNEdge_1l2t0ss
+        bpmnElement: Flow_02zti6d
+        waypoints:
+        - x: 2188.0
+          y: 120.0
+        - x: 2310.0
+          y: 120.0
+        - x: 2310.0
+          y: 245.0
+      - id: Flow_08f2ayn_di
+        bpmnElement: Flow_08f2ayn
+        waypoints:
+        - x: 2050.0
+          y: 420.0
+        - x: 2310.0
+          y: 420.0
+        - x: 2310.0
+          y: 295.0
+      - id: Flow_0lf372c_di
+        bpmnElement: Flow_0lf372c
+        waypoints:
+        - x: 2188.0
+          y: 270.0
+        - x: 2285.0
+          y: 270.0
+      - id: Flow_1klohy6_di
+        bpmnElement: Flow_1klohy6
+        waypoints:
+        - x: 2335.0
+          y: 270.0
+        - x: 2460.0
+          y: 270.0
+      - id: Flow_1ynk7mf_di
+        bpmnElement: Flow_1ynk7mf
+        waypoints:
+        - x: 1880.0
+          y: 270.0
+        - x: 1950.0
+          y: 270.0
+      - id: Flow_0glrpzp_di
+        bpmnElement: Flow_0glrpzp
+        waypoints:
+        - x: 2050.0
+          y: 270.0
+        - x: 2152.0
+          y: 270.0
+      - id: BPMNEdge_157mr6p
+        bpmnElement: Flow_0ulw2my
+        waypoints:
+        - x: 2560.0
+          y: 270.0
+        - x: 2615.0
+          y: 270.0
+        - x: 2615.0
+          y: 140.0
+        - x: 2670.0
+          y: 140.0
+      - id: BPMNEdge_04yq4r8
+        bpmnElement: Flow_19c9fh0
+        waypoints:
+        - x: 2560.0
+          y: 270.0
+        - x: 2615.0
+          y: 270.0
+        - x: 2615.0
+          y: 390.0
+        - x: 2670.0
+          y: 390.0
+      - id: BPMNEdge_1njhccn
+        bpmnElement: Flow_01jxzsr
+        waypoints:
+        - x: 2770.0
+          y: 140.0
+        - x: 2930.0
+          y: 140.0
+      - id: BPMNEdge_01sidjx
+        bpmnElement: Flow_0k5ub54
+        waypoints:
+        - x: 2770.0
+          y: 390.0
+        - x: 2920.0
+          y: 390.0
+      - id: Flow_1kirmp2_di
+        bpmnElement: Flow_1kirmp2
+        waypoints:
+        - x: 2720.0
+          y: 430.0
+        - x: 2720.0
+          y: 540.0
+        - x: 2920.0
+          y: 540.0
+      - id: BPMNEdge_0k2uy0s
+        bpmnElement: Flow_06rbz2v
+        waypoints:
+        - x: 3030.0
+          y: 140.0
+        - x: 3170.0
+          y: 140.0
+      - id: BPMNEdge_1w0nf2p
+        bpmnElement: Flow_1erosp1
+        waypoints:
+        - x: 3020.0
+          y: 390.0
+        - x: 3170.0
+          y: 390.0
+      - id: Flow_0n8ykme_di
+        bpmnElement: Flow_0n8ykme
+        waypoints:
+        - x: 3020.0
+          y: 540.0
+        - x: 3220.0
+          y: 540.0
+        - x: 3220.0
+          y: 430.0
+      - id: BPMNEdge_0m15hqr
+        bpmnElement: Flow_1qnar9b
+        waypoints:
+        - x: 3270.0
+          y: 390.0
+        - x: 3410.0
+          y: 390.0
+        - x: 3410.0
+          y: 288.0
+      - id: BPMNEdge_0tnvpvz
+        bpmnElement: Flow_1hsgpcn
+        waypoints:
+        - x: 3270.0
+          y: 140.0
+        - x: 3410.0
+          y: 140.0
+        - x: 3410.0
+          y: 252.0
+      - id: Flow_0ery3pe_di
+        bpmnElement: Flow_0ery3pe
+        waypoints:
+        - x: 248.0
+          y: 270.0
+        - x: 400.0
+          y: 270.0
+owls:
+  source: pipeline_output/Failure_Injection_vpa.owl
+  executionMode: sequential
+  controlConstructs:
+  - owlsType: Sequence
+    id: bpmn:Seq_1
+    label: 'Sequential chain: StartEvent_1 to Activity_1tuplch'
+    components:
+    - bpmn:StartEvent_1
+    - bpmn:Activity_0s9qhm3
+    - bpmn:Activity_1tuplch
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_2
+    label: 'If-Then-Else: XOR'
+    ifCondition: conditionTrue
+    then: bpmn:Activity_1lhs8n1
+    else: bpmn:Activity_0jawt74
+  controlFlowSummary:
+    types:
+    - sequential
+    sequential: 5
+    conditional: 0
+    parallel: 0
+    loop: 0
+    owlsConstructs:
+      If-Then-Else: 1
+      Sequence: 1
+    description: sequential task chains
+  processes:
+  - id: bpmn:StartEvent_1
+    type: event
+    name: Start
+    controlFlow: sequential
+    precedes: bpmn:Activity_0s9qhm3
+  - id: bpmn:Event_030l1r6
+    type: event
+    name: End
+    controlFlow: sequential
+  - id: bpmn:Event_0l89hll
+    type: activity
+    name: Pod Stabilisation
+    controlFlow: sequential
+    precedes: bpmn:Gateway_0yt03yf
+  - id: bpmn:Event_1665180
+    type: activity
+    name: Pod Stabilisation
+    controlFlow: sequential
+    precedes: bpmn:Gateway_0yt03yf
+  - id: bpmn:_kat_process_config
+    type: activity
+    name: KAT Process Configuration
+    controlFlow: sequential
+  - id: bpmn:Gateway_17y72ou
+    type: gateway
+    name: XOR
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:Activity_1lhs8n1
+    - bpmn:Activity_0jawt74
+    - bpmn:Activity_0t8rhfs
+  - id: bpmn:Gateway_0yt03yf
+    type: gateway
+    name: XOR
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:Activity_1lrprmj
+deployment:
+  replicas: 2
+  cpuStart: 10m
+  memoryStart: 100Mi
+  cpuRequest: 50m
+  memoryRequest: 200Mi
+  cpuLimit: 200m
+  memoryLimit: 600Mi
+autoscaler:
+  type: vpa
+  vpaMinCPU: 25m
+  vpaMaxCPU: 800m
+  vpaMinMemory: 100Mi
+  vpaMaxMemory: 2000Mi
+workRequests:
+  distribution: uniform
+  timeframe: 300
+  requests: 400
+  workProcessTime: 5
+  workProcessCPU: 25m
+  workProcessMemory: 60Mi
+failureInjection:
+  stageName: chaos-stage
+  failureType: pod-delete
+  failureRate: 0.05
+  delayMilliseconds: 60000
+  reinjectionInterval: 180
+  jitterMilliseconds: 10000

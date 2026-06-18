@@ -1,0 +1,19 @@
+schemaVersion: v1.0
+title: "Flooded Frontend"
+applicationType: stateless
+deployment:
+    cpuStart: 10m
+    memoryStart: 100Mi
+    cpuRequest: 300m
+    memoryRequest: 400Mi
+    cpuLimit: 600m
+    memoryLimit: 500Mi
+autoscaler:
+    type: vpa 
+workRequests:
+    distribution: random
+    timeframe: 180
+    requests: 500
+    workProcessTime: 6
+    workProcessCPU: 10m 
+    workProcessMemory: 25Mi

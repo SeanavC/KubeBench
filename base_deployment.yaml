@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-deployment
+  namespace: testbed
+spec:
+  replicas: %replicas%
+  selector:
+    matchLabels:
+      app: test-app
+  template:
+    metadata:
+      labels:
+        app: test-app
+      annotations:
+        kwok.x-k8s.io/usage-cpu: "%cpuStart%"
+        kwok.x-k8s.io/usage-memory: "%memoryStart%"
+    spec:
+      containers:
+      - name: test-container
+        image: nginx:latest
+        resources:
+          requests:
+            cpu: "%cpuRequest%"
+            memory: "%memoryRequest%"
+          limits:
+            cpu: "%cpuLimit%"
+            memory: "%memoryLimit%"
+
+

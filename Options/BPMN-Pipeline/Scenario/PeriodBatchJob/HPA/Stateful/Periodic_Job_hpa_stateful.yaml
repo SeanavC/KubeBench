@@ -1,0 +1,490 @@
+schemaVersion: v2.0
+title: Periodic Job hpa (Stateful)
+applicationType: stateful
+bpmn:
+  definitions:
+    id: Definitions_PeriodicBatchJob
+    targetNamespace: http://example.com/bpmn
+    exporter: Camunda Modeler
+    exporterVersion: 5.43.1
+  processes:
+  - id: PeriodicBatchJobSituation
+    name: Periodic Batch Job Situation
+    isExecutable: 'true'
+    flowElements:
+      events:
+      - id: StartSituation
+        type: startEvent
+        name: Start Situation
+        outgoing:
+        - Flow_ToGenerateRequests
+      - id: EndSituation
+        type: endEvent
+        name: End Situation
+        incoming:
+        - Flow_ScalingToMerge
+      - id: ErrorEndSituation
+        type: endEvent
+        name: Fatal Error End
+        incoming:
+        - Flow_Fatal
+      - id: Error_Boundary_GenerateRequests
+        type: boundaryEvent
+        name: Request Generation Error
+        outgoing:
+        - Flow_ErrBound_GenerateRequests
+      - id: Error_Boundary_ProcessRequestKWOK
+        type: boundaryEvent
+        name: Process Request Error
+        outgoing:
+        - Flow_ErrBound_ProcessRequestKWOK
+      - id: Timer_Boundary_ProcessRequestKWOK
+        type: boundaryEvent
+        name: Process Request Timeout (30 s)
+        outgoing:
+        - Flow_TimerBound_ProcessRequestKWOK
+      - id: Error_Boundary_MonitorResources
+        type: boundaryEvent
+        name: Monitoring Error
+        outgoing:
+        - Flow_ErrBound_MonitorResources
+      - id: Error_Boundary_TriggerScaling
+        type: boundaryEvent
+        name: Scaling Error
+        outgoing:
+        - Flow_ErrBound_TriggerScaling
+      tasks:
+      - id: GenerateRequests
+        type: serviceTask
+        name: Generate Periodic Requests
+        incoming:
+        - Flow_ToGenerateRequests
+        - Flow_Retry
+        outgoing:
+        - Flow_ToProcessRequestKWOK
+      - id: ProcessRequestKWOK
+        type: serviceTask
+        name: KWOK Pods Process Requests
+        incoming:
+        - Flow_ToProcessRequestKWOK
+        outgoing:
+        - Flow_0hj31k4
+      - id: MonitorResources
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_0hj31k4
+        - Flow_Threshold_No
+        outgoing:
+        - Flow_ToThresholdCheck
+      - id: TriggerScaling
+        type: serviceTask
+        name: Trigger Autoscaler Scaling Event
+        incoming:
+        - Flow_Threshold_Yes
+        outgoing:
+        - Flow_ScalingToMerge
+      - id: HandleError
+        type: serviceTask
+        name: Handle Error & Log
+        incoming:
+        - Flow_ErrBound_GenerateRequests
+        - Flow_ErrBound_ProcessRequestKWOK
+        - Flow_TimerBound_ProcessRequestKWOK
+        - Flow_ErrBound_MonitorResources
+        - Flow_ErrBound_TriggerScaling
+        outgoing:
+        - Flow_HandleError_To_RetryGateway
+      gateways:
+      - id: ThresholdCheck
+        type: exclusiveGateway
+        name: Threshold Exceeded?
+        incoming:
+        - Flow_ToThresholdCheck
+        outgoing:
+        - Flow_Threshold_Yes
+        - Flow_Threshold_No
+      - id: RetryGateway
+        type: exclusiveGateway
+        name: Retries Available?
+        incoming:
+        - Flow_HandleError_To_RetryGateway
+        outgoing:
+        - Flow_Retry
+        - Flow_Fatal
+    sequenceFlows:
+    - id: Flow_ToGenerateRequests
+      sourceRef: StartSituation
+      targetRef: GenerateRequests
+    - id: Flow_ToProcessRequestKWOK
+      sourceRef: GenerateRequests
+      targetRef: ProcessRequestKWOK
+    - id: Flow_0hj31k4
+      sourceRef: ProcessRequestKWOK
+      targetRef: MonitorResources
+    - id: Flow_ToThresholdCheck
+      sourceRef: MonitorResources
+      targetRef: ThresholdCheck
+    - id: Flow_Threshold_Yes
+      sourceRef: ThresholdCheck
+      targetRef: TriggerScaling
+      conditionExpression: 'Yes'
+    - id: Flow_Threshold_No
+      sourceRef: ThresholdCheck
+      targetRef: MonitorResources
+    - id: Flow_ScalingToMerge
+      sourceRef: TriggerScaling
+      targetRef: EndSituation
+    - id: Flow_ErrBound_GenerateRequests
+      sourceRef: Error_Boundary_GenerateRequests
+      targetRef: HandleError
+    - id: Flow_ErrBound_ProcessRequestKWOK
+      sourceRef: Error_Boundary_ProcessRequestKWOK
+      targetRef: HandleError
+    - id: Flow_TimerBound_ProcessRequestKWOK
+      sourceRef: Timer_Boundary_ProcessRequestKWOK
+      targetRef: HandleError
+    - id: Flow_ErrBound_MonitorResources
+      sourceRef: Error_Boundary_MonitorResources
+      targetRef: HandleError
+    - id: Flow_ErrBound_TriggerScaling
+      sourceRef: Error_Boundary_TriggerScaling
+      targetRef: HandleError
+    - id: Flow_HandleError_To_RetryGateway
+      sourceRef: HandleError
+      targetRef: RetryGateway
+    - id: Flow_Retry
+      sourceRef: RetryGateway
+      targetRef: GenerateRequests
+      conditionExpression: Retry
+    - id: Flow_Fatal
+      sourceRef: RetryGateway
+      targetRef: ErrorEndSituation
+      conditionExpression: No Retries
+  diagram:
+    planes:
+    - id: BPMNPlane_PeriodicBatchJob
+      bpmnElement: PeriodicBatchJobSituation
+      shapes:
+      - id: Event_0p20nok_di
+        bpmnElement: StartSituation
+        bounds:
+          x: 152.0
+          y: 102.0
+          width: 36.0
+          height: 36.0
+      - id: GenerateRequests_di
+        bpmnElement: GenerateRequests
+        bounds:
+          x: 290.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: ProcessRequestKWOK_di
+        bpmnElement: ProcessRequestKWOK
+        bounds:
+          x: 490.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: MonitorResources_di
+        bpmnElement: MonitorResources
+        bounds:
+          x: 700.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: ThresholdCheck_di
+        bpmnElement: ThresholdCheck
+        bounds:
+          x: 925.0
+          y: 95.0
+          width: 50.0
+          height: 50.0
+      - id: TriggerScaling_di
+        bpmnElement: TriggerScaling
+        bounds:
+          x: 1150.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: EndSituation_di
+        bpmnElement: EndSituation
+        bounds:
+          x: 1382.0
+          y: 102.0
+          width: 36.0
+          height: 36.0
+      - id: Error_Boundary_GenerateRequests_di
+        bpmnElement: Error_Boundary_GenerateRequests
+        bounds:
+          x: 332.0
+          y: 142.0
+          width: 36.0
+          height: 36.0
+      - id: Error_Boundary_ProcessRequestKWOK_di
+        bpmnElement: Error_Boundary_ProcessRequestKWOK
+        bounds:
+          x: 502.0
+          y: 142.0
+          width: 36.0
+          height: 36.0
+      - id: Timer_Boundary_ProcessRequestKWOK_di
+        bpmnElement: Timer_Boundary_ProcessRequestKWOK
+        bounds:
+          x: 554.0
+          y: 142.0
+          width: 36.0
+          height: 36.0
+      - id: Error_Boundary_MonitorResources_di
+        bpmnElement: Error_Boundary_MonitorResources
+        bounds:
+          x: 722.0
+          y: 142.0
+          width: 36.0
+          height: 36.0
+      - id: Error_Boundary_TriggerScaling_di
+        bpmnElement: Error_Boundary_TriggerScaling
+        bounds:
+          x: 1192.0
+          y: 142.0
+          width: 36.0
+          height: 36.0
+      - id: HandleError_di
+        bpmnElement: HandleError
+        bounds:
+          x: 660.0
+          y: 300.0
+          width: 120.0
+          height: 80.0
+      - id: RetryGateway_di
+        bpmnElement: RetryGateway
+        bounds:
+          x: 885.0
+          y: 315.0
+          width: 50.0
+          height: 50.0
+      - id: ErrorEndSituation_di
+        bpmnElement: ErrorEndSituation
+        bounds:
+          x: 1032.0
+          y: 322.0
+          width: 36.0
+          height: 36.0
+      - id: TextAnnotation_0a5scq1_di
+        bpmnElement: TextAnnotation_0a5scq1
+        bounds:
+          x: 813.0
+          y: 240.0
+          width: 99.0
+          height: 41.0
+      edges:
+      - id: Flow_ToGenerateRequests_di
+        bpmnElement: Flow_ToGenerateRequests
+        waypoints:
+        - x: 188.0
+          y: 120.0
+        - x: 290.0
+          y: 120.0
+      - id: Flow_ToProcessRequestKWOK_di
+        bpmnElement: Flow_ToProcessRequestKWOK
+        waypoints:
+        - x: 410.0
+          y: 120.0
+        - x: 490.0
+          y: 120.0
+      - id: Flow_0hj31k4_di
+        bpmnElement: Flow_0hj31k4
+        waypoints:
+        - x: 610.0
+          y: 120.0
+        - x: 700.0
+          y: 120.0
+      - id: Flow_ToThresholdCheck_di
+        bpmnElement: Flow_ToThresholdCheck
+        waypoints:
+        - x: 820.0
+          y: 120.0
+        - x: 925.0
+          y: 120.0
+      - id: Flow_Threshold_Yes_di
+        bpmnElement: Flow_Threshold_Yes
+        waypoints:
+        - x: 975.0
+          y: 120.0
+        - x: 1150.0
+          y: 120.0
+      - id: Flow_Threshold_No_di
+        bpmnElement: Flow_Threshold_No
+        waypoints:
+        - x: 950.0
+          y: 145.0
+        - x: 950.0
+          y: 220.0
+        - x: 760.0
+          y: 220.0
+        - x: 760.0
+          y: 160.0
+      - id: Flow_ScalingToMerge_di
+        bpmnElement: Flow_ScalingToMerge
+        waypoints:
+        - x: 1270.0
+          y: 120.0
+        - x: 1382.0
+          y: 120.0
+      - id: Association_1pxcjhb_di
+        bpmnElement: Association_1pxcjhb
+        waypoints:
+        - x: 862.5
+          y: 220.0
+        - x: 863.0
+          y: 240.0
+      - id: Flow_ErrBound_GenerateRequests_di
+        bpmnElement: Flow_ErrBound_GenerateRequests
+        waypoints:
+        - x: 350.0
+          y: 178.0
+        - x: 350.0
+          y: 340.0
+        - x: 660.0
+          y: 340.0
+      - id: Flow_ErrBound_ProcessRequestKWOK_di
+        bpmnElement: Flow_ErrBound_ProcessRequestKWOK
+        waypoints:
+        - x: 520.0
+          y: 178.0
+        - x: 520.0
+          y: 340.0
+        - x: 660.0
+          y: 340.0
+      - id: Flow_TimerBound_ProcessRequestKWOK_di
+        bpmnElement: Flow_TimerBound_ProcessRequestKWOK
+        waypoints:
+        - x: 572.0
+          y: 178.0
+        - x: 572.0
+          y: 340.0
+        - x: 660.0
+          y: 340.0
+      - id: Flow_ErrBound_MonitorResources_di
+        bpmnElement: Flow_ErrBound_MonitorResources
+        waypoints:
+        - x: 740.0
+          y: 178.0
+        - x: 740.0
+          y: 300.0
+      - id: Flow_ErrBound_TriggerScaling_di
+        bpmnElement: Flow_ErrBound_TriggerScaling
+        waypoints:
+        - x: 1210.0
+          y: 178.0
+        - x: 1210.0
+          y: 340.0
+        - x: 780.0
+          y: 340.0
+      - id: Flow_HandleError_To_RetryGateway_di
+        bpmnElement: Flow_HandleError_To_RetryGateway
+        waypoints:
+        - x: 780.0
+          y: 340.0
+        - x: 885.0
+          y: 340.0
+      - id: Flow_Retry_di
+        bpmnElement: Flow_Retry
+        waypoints:
+        - x: 910.0
+          y: 315.0
+        - x: 910.0
+          y: 40.0
+        - x: 350.0
+          y: 40.0
+        - x: 350.0
+          y: 80.0
+      - id: Flow_Fatal_di
+        bpmnElement: Flow_Fatal
+        waypoints:
+        - x: 935.0
+          y: 340.0
+        - x: 1032.0
+          y: 340.0
+owls:
+  source: pipeline_output/Periodic_Job_hpa.owl
+  executionMode: sequential
+  controlConstructs:
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_1
+    label: 'If-Then-Else: Threshold Exceeded?'
+    ifCondition: 'Yes'
+    then: bpmn:TriggerScaling
+    else: bpmn:MonitorResources
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_2
+    label: 'If-Then-Else: Retries Available?'
+    ifCondition: Retry
+    then: bpmn:GenerateRequests
+    else: bpmn:ErrorEndSituation
+  controlFlowSummary:
+    types:
+    - sequential
+    sequential: 3
+    conditional: 0
+    parallel: 0
+    loop: 0
+    owlsConstructs:
+      If-Then-Else: 2
+    description: sequential task chains
+  processes:
+  - id: bpmn:StartSituation
+    type: event
+    name: Start Situation
+    controlFlow: sequential
+    precedes: bpmn:GenerateRequests
+  - id: bpmn:EndSituation
+    type: event
+    name: End Situation
+    controlFlow: sequential
+  - id: bpmn:ErrorEndSituation
+    type: event
+    name: Fatal Error End
+    controlFlow: conditional
+  - id: bpmn:_kat_process_config
+    type: activity
+    name: KAT Process Configuration
+    controlFlow: sequential
+  - id: bpmn:ThresholdCheck
+    type: gateway
+    name: Threshold Exceeded?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:TriggerScaling
+    - bpmn:MonitorResources
+    condition: 'Yes'
+  - id: bpmn:RetryGateway
+    type: gateway
+    name: Retries Available?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:GenerateRequests
+    - bpmn:ErrorEndSituation
+    condition: Retry
+deployment:
+  cpuStart: 10m
+  memoryStart: 100Mi
+  cpuRequest: 50m
+  memoryRequest: 200Mi
+  cpuLimit: 100m
+  memoryLimit: 400Mi
+autoscaler:
+  type: hpa
+  hpaMinReplicas: 2
+  hpaMaxReplicas: 10
+  hpaCPUAverage: '70'
+workRequests:
+  distribution: uniform
+  timeframe: 300
+  requests: 400
+  workProcessTime: 5
+  workProcessCPU: 25m
+  workProcessMemory: 60Mi

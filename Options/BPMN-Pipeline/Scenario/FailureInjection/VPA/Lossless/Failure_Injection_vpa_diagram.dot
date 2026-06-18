@@ -1,0 +1,138 @@
+digraph BPMN_Fidelity {
+  rankdir=LR;
+  compound=true;
+  graph [fontname="Helvetica", bgcolor="#f8f8f8"];
+  node  [fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  // ── BPMN Process: Failure Injection vpa ──
+  subgraph cluster_bpmn {
+    label="BPMN Process: Failure Injection vpa";
+    style=filled; fillcolor="#ffffff"; color="#aaaaaa"; penwidth=1.5;
+    fontname="Helvetica-Bold"; fontsize=13;
+
+    StartEvent_1 [shape=circle, style="rounded,filled", fillcolor="#a8e6a8", penwidth=2, label="StartEvent_1", fontsize=10, width=1.8, height=0.6];
+    Event_030l1r6 [shape=circle, style="rounded,filled", fillcolor="#f4a0a0", penwidth=3, label="Event_030l1r6", fontsize=10, width=1.8, height=0.6];
+    Event_0l89hll [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod Stabilisation", fontsize=10, width=1.8, height=0.6];
+    Event_1665180 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod Stabilisation", fontsize=10, width=1.8, height=0.6];
+    Activity_0s9qhm3 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Generate Uniform Workload", fontsize=10, width=1.8, height=0.6];
+    Activity_16yvyqe [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 3 Process Requests", fontsize=10, width=1.8, height=0.6];
+    Activity_1499w4w [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 2 Process Requests", fontsize=10, width=1.8, height=0.6];
+    Activity_1hwr3ll [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 1 Process Requests", fontsize=10, width=1.8, height=0.6];
+    Activity_1tuplch [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="KWOK Pods Receive Requests", fontsize=10, width=1.8, height=0.6];
+    Activity_1lhs8n1 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Monitor Resource Usage", fontsize=10, width=1.8, height=0.6];
+    Activity_0jawt74 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Inject Pod Restart Failure 20%{Failure Rate}", fontsize=10, width=1.8, height=0.6];
+    Activity_15hhdl0 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 1", fontsize=10, width=1.8, height=0.6];
+    Activity_1tqcw2k [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 2", fontsize=10, width=1.8, height=0.6];
+    Activity_0t8rhfs [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 3", fontsize=10, width=1.8, height=0.6];
+    Activity_1jeddjl [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 1 is terminated", fontsize=10, width=1.8, height=0.6];
+    Activity_1a6kz13 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="New Pod 1 Created", fontsize=10, width=1.8, height=0.6];
+    Activity_18enu88 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Monitor Resource Usage During Failure", fontsize=10, width=1.8, height=0.6];
+    Activity_0y8dyeq [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 2 is terminated", fontsize=10, width=1.8, height=0.6];
+    Activity_006h2dh [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="New Pod 2 Created", fontsize=10, width=1.8, height=0.6];
+    Activity_1lrprmj [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="HPA/VPA Upscaling event", fontsize=10, width=1.8, height=0.6];
+    Activity_15jhxha [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="VPA Upscaling event", fontsize=10, width=1.8, height=0.6];
+    Activity_1y3s9n3 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="HPA Upscaling event", fontsize=10, width=1.8, height=0.6];
+    Activity_0hxs162 [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Evict Pods and upgrade resources", fontsize=10, width=1.8, height=0.6];
+    Activity_117nnea [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 4 is created", fontsize=10, width=1.8, height=0.6];
+    Activity_002fm2n [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Monitor usage", fontsize=10, width=1.8, height=0.6];
+    Activity_17jn2id [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Monitor usage", fontsize=10, width=1.8, height=0.6];
+    Activity_00bzrqa [shape=box, style="rounded,filled", fillcolor="#cce5ff", penwidth=1, label="Pod 5 is created", fontsize=10, width=1.8, height=0.6];
+    Gateway_17y72ou [shape=diamond, style=filled, fillcolor="#fff0a0", penwidth=1.5, label="×\nGateway_17y72ou", fontsize=10, width=0.8, height=0.8];
+    Gateway_0yt03yf [shape=diamond, style=filled, fillcolor="#fff0a0", penwidth=1.5, label="×\nGateway_0yt03yf", fontsize=10, width=0.8, height=0.8];
+
+    Activity_0s9qhm3 -> Activity_1tuplch;
+    Activity_1tuplch -> Activity_16yvyqe;
+    Activity_16yvyqe -> Activity_1lhs8n1;
+    Activity_1tuplch -> Activity_1499w4w;
+    Activity_1499w4w -> Activity_1lhs8n1;
+    Activity_1tuplch -> Activity_1hwr3ll;
+    Activity_1hwr3ll -> Activity_1lhs8n1;
+    Gateway_17y72ou -> Activity_1lhs8n1;
+    Activity_1lhs8n1 -> Gateway_17y72ou;
+    Gateway_17y72ou -> Activity_0jawt74;
+    Gateway_17y72ou -> Activity_0t8rhfs;
+    Activity_0jawt74 -> Activity_15hhdl0;
+    Activity_0jawt74 -> Activity_1tqcw2k;
+    Activity_15hhdl0 -> Activity_1jeddjl;
+    Activity_1tqcw2k -> Activity_0y8dyeq;
+    Activity_0t8rhfs -> Activity_18enu88;
+    Activity_1jeddjl -> Activity_1a6kz13;
+    Activity_1a6kz13 -> Event_0l89hll;
+    Event_0l89hll -> Gateway_0yt03yf;
+    Activity_18enu88 -> Gateway_0yt03yf;
+    Event_1665180 -> Gateway_0yt03yf;
+    Gateway_0yt03yf -> Activity_1lrprmj;
+    Activity_0y8dyeq -> Activity_006h2dh;
+    Activity_006h2dh -> Event_1665180;
+    Activity_1lrprmj -> Activity_15jhxha;
+    Activity_1lrprmj -> Activity_1y3s9n3;
+    Activity_15jhxha -> Activity_0hxs162;
+    Activity_1y3s9n3 -> Activity_117nnea;
+    Activity_1y3s9n3 -> Activity_00bzrqa;
+    Activity_0hxs162 -> Activity_17jn2id;
+    Activity_117nnea -> Activity_002fm2n;
+    Activity_00bzrqa -> Activity_002fm2n;
+    Activity_002fm2n -> Event_030l1r6;
+    Activity_17jn2id -> Event_030l1r6;
+    StartEvent_1 -> Activity_0s9qhm3;
+  }
+
+  // ── OWL-S legend ──
+  subgraph cluster_legend {
+    label="OWL-S Construct Legend";
+    style=filled; fillcolor="#f0f0f0"; color="#aaaaaa";
+    fontname="Helvetica-Bold"; fontsize=11;
+    node [shape=box, style="rounded,filled", fontsize=9, width=1.5, height=0.4];
+    L_seq   [fillcolor="#d0e8ff", label="Sequence"];
+    L_ite   [fillcolor="#ffe4cc", label="If-Then-Else"];
+    L_rw    [fillcolor="#e8d0ff", label="Repeat-While"];
+    L_split [fillcolor="#d0ffe8", label="Split / Split+Join"];
+    L_seq -> L_ite -> L_rw -> L_split [style=invis];
+  }
+
+  // ── Fidelity matrix table ──
+  subgraph cluster_matrix {
+    label="Fidelity Matrix: BPMN → OWL-S → YAML";
+    style=filled; fillcolor="#fafafa"; color="#aaaaaa";
+    fontname="Helvetica-Bold"; fontsize=12;
+    matrix [shape=plain, label=<
+      <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" BGCOLOR="#ffffff">
+      <TR><TD COLSPAN="3" BGCOLOR="#1abc9c" ALIGN="CENTER"><FONT COLOR="white"><B>Lossless YAML → BPMN Reconstruction</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#2c3e50" ALIGN="LEFT"><FONT COLOR="white"><B>Category</B></FONT></TD><TD BGCOLOR="#2c3e50" ALIGN="LEFT"><FONT COLOR="white"><B>BPMN Element</B></FONT></TD><TD BGCOLOR="#2c3e50" ALIGN="CENTER"><FONT COLOR="white"><B>Status</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Events</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">startEvent</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Events</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">endEvent</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Events</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">intermediateCatchEvent (timer)</FONT></TD><TD BGCOLOR="#f39c12" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>~ PARTIAL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Events</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">intermediateCatchEvent (message/signal) [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Tasks</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">serviceTask</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Tasks</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">task (generic)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Tasks</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">userTask / scriptTask / businessRuleTask [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Tasks</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">subProcess / callActivity [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Gateways</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">exclusiveGateway (XOR)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Gateways</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">parallelGateway (AND)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Gateways</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">inclusiveGateway (OR)</FONT></TD><TD BGCOLOR="#f39c12" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>~ PARTIAL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Gateways</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">eventBasedGateway</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Flows</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">sequenceFlow (sequential)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Flows</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">sequenceFlow (conditional, named)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Flows</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">sequenceFlow (loop back-edge)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Flows</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">sequenceFlow (parallel branch)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Flows</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">conditionExpression (FEEL/XPath body) [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Diagram</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">BPMNDiagram / BPMNShape / BPMNEdge (layout) [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">OWL-S (NEW)</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">owls:Sequence</FONT></TD><TD BGCOLOR="#3498db" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>+ GAINED</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">OWL-S (NEW)</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">owls:If-Then-Else</FONT></TD><TD BGCOLOR="#3498db" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>+ GAINED</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">OWL-S (NEW)</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">owls:Repeat-While</FONT></TD><TD BGCOLOR="#3498db" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>+ GAINED</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">OWL-S (NEW)</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">owls:Split / owls:Split-Join</FONT></TD><TD BGCOLOR="#3498db" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>+ GAINED</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Extensions</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">kat:resource (cpu/memory limits)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Extensions</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">kat:workload (distribution, requests, etc.)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Extensions</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">kat:autoscaler (process-level)</FONT></TD><TD BGCOLOR="#f39c12" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>~ PARTIAL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Extensions</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">kat:failure (rate, interval, type)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Extensions</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">kat:taskDefinition / kat:config (job worker)</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">Metadata</FONT></TD><TD BGCOLOR="#e8eaf6" ALIGN="LEFT"><FONT POINT-SIZE="9">process id + name [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Metadata</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">isExecutable [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Metadata</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">targetNamespace [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">Metadata</FONT></TD><TD BGCOLOR="#f9f9f9" ALIGN="LEFT"><FONT POINT-SIZE="9">definitions id / exporter / exporterVersion [LOSSLESS]</FONT></TD><TD BGCOLOR="#2ecc71" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔ FULL</B></FONT></TD></TR>
+      <TR><TD COLSPAN="3" BGCOLOR="#2c3e50" ALIGN="CENTER"><FONT COLOR="white" POINT-SIZE="9"><B>✔24 FULL  ~3 PARTIAL  ✘0 LOST  +4 GAINED</B></FONT></TD></TR>
+      </TABLE>
+    >];
+  }
+}

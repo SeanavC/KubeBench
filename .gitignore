@@ -1,0 +1,13 @@
+# Third-party clone of kubernetes/autoscaler (not vendored into this repo)
+autoscaler/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/

@@ -1,0 +1,24 @@
+schemaVersion: v1.0
+title: "Period"
+applicationType: stateless
+deployment:
+    cpuStart: 10m
+    memoryStart: 100Mi
+    cpuRequest: 300m
+    memoryRequest: 400Mi
+    cpuLimit: 600m
+    memoryLimit: 500Mi
+autoscaler:
+    type: hpa 
+    hpaMinReplicas: 1 
+    hpaMaxReplicas: 5 
+    hpaMemoryAverage: 400Mi
+workRequests:
+    distribution: periodic
+    periodicPeriod: 20
+    periodicBatch: 20
+    timeframe: 240
+    requests: 200
+    workProcessTime: 6
+    workProcessCPU: 10m 
+    workProcessMemory: 25Mi

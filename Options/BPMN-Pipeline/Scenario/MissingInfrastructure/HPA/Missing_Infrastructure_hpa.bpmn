@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:ns1="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_MissingInfrastructure" targetNamespace="http://example.com/bpmn" exporter="Camunda Modeler" exporterVersion="5.43.1" xmlns:kat="http://kent.ac.uk/kat/bpmn">
+  <bpmn:process id="MissingInfrastructureSituation" name="Missing Infrastructure Situation" isExecutable="true">
+    <bpmn:extensionElements>
+      <kat:autoscaler type="hpa" hpaMinReplicas="2" hpaMaxReplicas="10" hpaCPUAverage="70" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="StartSituation" name="Start Situation">
+      <bpmn:outgoing>Flow_ToGenerateRequests</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="GenerateRequests" name="Generate Random Requests">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="random-request-generation" />
+        <ns1:taskHeaders>
+          <ns1:header key="distribution" value="random" />
+          <ns1:header key="totalRequests" value="400" />
+          <ns1:header key="timeframe" value="240s" />
+        </ns1:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToGenerateRequests</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToInfraCheck</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="InfrastructureCheck" name="Check External Infrastructure">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="infrastructure-health-check" />
+        <ns1:taskHeaders>
+          <ns1:header key="checkDuration" value="1s" />
+          <ns1:header key="cpuUsage" value="5m" />
+          <ns1:header key="memoryUsage" value="3Mi" />
+        </ns1:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToInfraCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToAvailabilityGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="InfrastructureAvailabilityGateway" name="Infrastructure Available?">
+      <bpmn:incoming>Flow_ToAvailabilityGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Yes_Available</bpmn:outgoing>
+      <bpmn:outgoing>Flow_No_Unavailable</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ProcessRequestKWOK" name="KWOK Pods Process Request">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="kwok-process-request" />
+        <ns1:taskHeaders>
+          <ns1:header key="processingTime" value="6s" />
+          <ns1:header key="cpuUsage" value="10m" />
+          <ns1:header key="memoryUsage" value="25Mi" />
+        </ns1:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Yes_Available</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToMonitor</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="DropRequest" name="Drop Request">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="drop-request" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_No_Unavailable</bpmn:incoming>
+      <bpmn:outgoing>Flow_DroppedToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="MonitorResources" name="Monitor Resource Usage">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="monitor-resources" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToMonitor</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToThresholdCheck</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="ThresholdCheck" name="Threshold Exceeded?">
+      <bpmn:incoming>Flow_ToThresholdCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_Threshold_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Threshold_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="TriggerScaling" name="Trigger Autoscaler">
+      <bpmn:extensionElements>
+        <ns1:taskDefinition type="trigger-autoscaler" />
+        <ns1:taskHeaders>
+          <ns1:header key="autoscalerType" value="HPA_or_VPA" />
+        </ns1:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Threshold_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_ScalingToMerge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="MergeGateway">
+      <bpmn:incoming>Flow_Threshold_No</bpmn:incoming>
+      <bpmn:incoming>Flow_ScalingToMerge</bpmn:incoming>
+      <bpmn:incoming>Flow_DroppedToEnd</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToEnd</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndSituation" name="End Situation">
+      <bpmn:incoming>Flow_ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToGenerateRequests" sourceRef="StartSituation" targetRef="GenerateRequests" />
+    <bpmn:sequenceFlow id="Flow_ToInfraCheck" sourceRef="GenerateRequests" targetRef="InfrastructureCheck" />
+    <bpmn:sequenceFlow id="Flow_ToAvailabilityGateway" sourceRef="InfrastructureCheck" targetRef="InfrastructureAvailabilityGateway" />
+    <bpmn:sequenceFlow id="Flow_Yes_Available" name="Yes (Available)" sourceRef="InfrastructureAvailabilityGateway" targetRef="ProcessRequestKWOK">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
+        =infrastructureAvailable
+      </bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_No_Unavailable" name="No (Outage)" sourceRef="InfrastructureAvailabilityGateway" targetRef="DropRequest">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
+        =not(infrastructureAvailable)
+      </bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToMonitor" sourceRef="ProcessRequestKWOK" targetRef="MonitorResources" />
+    <bpmn:sequenceFlow id="Flow_ToThresholdCheck" sourceRef="MonitorResources" targetRef="ThresholdCheck" />
+    <bpmn:sequenceFlow id="Flow_Threshold_Yes" name="Yes" sourceRef="ThresholdCheck" targetRef="TriggerScaling">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">
+        =resourceThresholdExceeded
+      </bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Threshold_No" name="No" sourceRef="ThresholdCheck" targetRef="MergeGateway" />
+    <bpmn:sequenceFlow id="Flow_ScalingToMerge" sourceRef="TriggerScaling" targetRef="MergeGateway" />
+    <bpmn:sequenceFlow id="Flow_DroppedToEnd" sourceRef="DropRequest" targetRef="MergeGateway" />
+    <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="MergeGateway" targetRef="EndSituation" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_MissingInfra">
+    <bpmndi:BPMNPlane id="BPMNPlane_MissingInfra" bpmnElement="MissingInfrastructureSituation">
+      <bpmndi:BPMNShape id="StartSituation_di" bpmnElement="StartSituation">
+        <dc:Bounds x="152" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="135" y="245" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GenerateRequests_di" bpmnElement="GenerateRequests">
+        <dc:Bounds x="240" y="180" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="InfrastructureCheck_di" bpmnElement="InfrastructureCheck">
+        <dc:Bounds x="410" y="180" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="InfrastructureAvailabilityGateway_di" bpmnElement="InfrastructureAvailabilityGateway" isMarkerVisible="true">
+        <dc:Bounds x="575" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="568" y="156" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DropRequest_di" bpmnElement="DropRequest">
+        <dc:Bounds x="870" y="310" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndSituation_di" bpmnElement="EndSituation">
+        <dc:Bounds x="1472" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1457" y="245" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MergeGateway_di" bpmnElement="MergeGateway" isMarkerVisible="true">
+        <dc:Bounds x="1345" y="195" width="50" height="50" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TriggerScaling_di" bpmnElement="TriggerScaling">
+        <dc:Bounds x="1140" y="80" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ThresholdCheck_di" bpmnElement="ThresholdCheck" isMarkerVisible="true">
+        <dc:Bounds x="1035" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1032" y="254.5" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MonitorResources_di" bpmnElement="MonitorResources">
+        <dc:Bounds x="870" y="180" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ProcessRequestKWOK_di" bpmnElement="ProcessRequestKWOK">
+        <dc:Bounds x="710" y="180" width="120" height="80" />
+      <bpmndi:BPMNLabel /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToGenerateRequests_di" bpmnElement="Flow_ToGenerateRequests">
+        <di:waypoint x="188" y="220" />
+        <di:waypoint x="240" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToInfraCheck_di" bpmnElement="Flow_ToInfraCheck">
+        <di:waypoint x="360" y="220" />
+        <di:waypoint x="410" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToAvailabilityGateway_di" bpmnElement="Flow_ToAvailabilityGateway">
+        <di:waypoint x="530" y="220" />
+        <di:waypoint x="575" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Yes_Available_di" bpmnElement="Flow_Yes_Available">
+        <di:waypoint x="625" y="220" />
+        <di:waypoint x="710" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="623" y="193" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_No_Unavailable_di" bpmnElement="Flow_No_Unavailable">
+        <di:waypoint x="600" y="245" />
+        <di:waypoint x="600" y="350" />
+        <di:waypoint x="870" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="659" y="313" width="61" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToMonitor_di" bpmnElement="Flow_ToMonitor">
+        <di:waypoint x="830" y="220" />
+        <di:waypoint x="870" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToThresholdCheck_di" bpmnElement="Flow_ToThresholdCheck">
+        <di:waypoint x="990" y="220" />
+        <di:waypoint x="1035" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Threshold_Yes_di" bpmnElement="Flow_Threshold_Yes">
+        <di:waypoint x="1060" y="195" />
+        <di:waypoint x="1060" y="120" />
+        <di:waypoint x="1140" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1066" y="155" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Threshold_No_di" bpmnElement="Flow_Threshold_No">
+        <di:waypoint x="1085" y="220" />
+        <di:waypoint x="1345" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1211" y="202" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ScalingToMerge_di" bpmnElement="Flow_ScalingToMerge">
+        <di:waypoint x="1260" y="120" />
+        <di:waypoint x="1370" y="120" />
+        <di:waypoint x="1370" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DroppedToEnd_di" bpmnElement="Flow_DroppedToEnd">
+        <di:waypoint x="990" y="350" />
+        <di:waypoint x="1370" y="350" />
+        <di:waypoint x="1370" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEnd_di" bpmnElement="Flow_ToEnd">
+        <di:waypoint x="1395" y="220" />
+        <di:waypoint x="1472" y="220" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

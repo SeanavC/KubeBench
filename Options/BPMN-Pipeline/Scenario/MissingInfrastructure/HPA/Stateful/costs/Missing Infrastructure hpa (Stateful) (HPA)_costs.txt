@@ -1,0 +1,66 @@
+
+=== AWS ON-DEMAND (Monthly Cost) ===
+nodes_hours: 730
+compute: £70.08
+control_plane: £73.00
+load_balancer: £16.06
+nat: £78.53
+egress: £152.28
+cross_az: £5.08
+storage: £3.20
+total: £398.23
+
+=== AWS SPOT (Monthly Cost) ===
+nodes_hours: 730
+compute: £25.55
+control_plane: £73.00
+load_balancer: £16.06
+nat: £78.53
+egress: £152.28
+cross_az: £5.08
+storage: £3.20
+total: £353.70
+
+=== GCP ON-DEMAND (Monthly Cost) ===
+nodes_hours: 730
+compute: £62.05
+control_plane: £73.00
+load_balancer: £18.25
+nat: £45.68
+egress: £135.36
+cross_az: £5.08
+storage: £1.60
+total: £341.02
+
+=== GCP SPOT (Monthly Cost) ===
+nodes_hours: 730
+compute: £21.90
+control_plane: £73.00
+load_balancer: £18.25
+nat: £45.68
+egress: £135.36
+cross_az: £5.08
+storage: £1.60
+total: £300.87
+
+=== AZURE ON-DEMAND (Monthly Cost) ===
+nodes_hours: 730
+compute: £65.70
+control_plane: £0.00
+load_balancer: £14.60
+nat: £78.53
+egress: £147.21
+cross_az: £5.08
+storage: £2.00
+total: £313.12
+
+=== AZURE SPOT (Monthly Cost) ===
+nodes_hours: 730
+compute: £23.36
+control_plane: £0.00
+load_balancer: £14.60
+nat: £78.53
+egress: £147.21
+cross_az: £5.08
+storage: £2.00
+total: £270.78

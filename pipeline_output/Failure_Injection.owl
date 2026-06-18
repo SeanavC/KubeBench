@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rdf:RDF [
+    <!ENTITY xsd  "http://www.w3.org/2001/XMLSchema#">
+]>
+<rdf:RDF
+    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+    xmlns:owl="http://www.w3.org/2002/07/owl#"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+    xmlns:owls="http://kent.ac.uk/kat/owls#"
+    xmlns:bpmn="http://kent.ac.uk/kat/bpmn#">
+
+<owl:Ontology rdf:about="http://kent.ac.uk/kat/bpmn#">
+    <owl:versionInfo>2.0</owl:versionInfo>
+    <owl:imports rdf:resource="http://kent.ac.uk/kat/owls#"/>
+    <rdfs:comment>BPMN-to-KAT ontology with full OWL-S control construct class hierarchy</rdfs:comment>
+</owl:Ontology>
+
+
+<!-- ============================================================ -->
+<!-- OWL-S Control Construct Class Hierarchy                       -->
+<!-- (following OWL-S 1.2 Process Ontology specification)          -->
+<!-- ============================================================ -->
+
+<!-- Abstract base class for all control constructs -->
+<owl:Class rdf:about="owls:ControlConstruct">
+    <rdfs:comment>Abstract superclass of all OWL-S control constructs</rdfs:comment>
+</owl:Class>
+
+<owl:ObjectProperty rdf:about="owls:components">
+    <rdfs:comment>Ordered or unordered set of sub-constructs or process steps</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:ControlConstruct"/>
+</owl:ObjectProperty>
+
+<!-- Sequence: ordered list of steps executed one after another -->
+<owl:Class rdf:about="owls:Sequence">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="owls:components"/>
+            <owl:allValuesFrom rdf:resource="owls:ControlConstructList"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:comment>A list of control constructs to be executed in order</rdfs:comment>
+</owl:Class>
+
+<owl:Class rdf:about="owls:ControlConstructList">
+    <rdfs:comment>An ordered list of control constructs (used by Sequence)</rdfs:comment>
+</owl:Class>
+
+<owl:Class rdf:about="owls:ControlConstructBag">
+    <rdfs:comment>An unordered multiset of control constructs (used by Split, Choice, etc.)</rdfs:comment>
+</owl:Class>
+
+<!-- Split: concurrent execution; completes when all are scheduled -->
+<owl:Class rdf:about="owls:Split">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="owls:components"/>
+            <owl:allValuesFrom rdf:resource="owls:ControlConstructBag"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:comment>Concurrent execution of component processes (AND-fork)</rdfs:comment>
+</owl:Class>
+
+<!-- Split+Join: concurrent execution with barrier synchronisation -->
+<owl:Class rdf:about="owls:Split-Join">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="owls:components"/>
+            <owl:allValuesFrom rdf:resource="owls:ControlConstructBag"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:comment>Concurrent execution with barrier synchronisation (AND-fork + AND-join)</rdfs:comment>
+</owl:Class>
+
+<!-- Choice: execute exactly one construct from a bag (non-deterministic) -->
+<owl:Class rdf:about="owls:Choice">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="owls:components"/>
+            <owl:allValuesFrom rdf:resource="owls:ControlConstructBag"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:comment>Select and execute exactly one from a set of alternatives</rdfs:comment>
+</owl:Class>
+
+<!-- Any-Order: all components executed, order unspecified, not concurrent -->
+<owl:Class rdf:about="owls:Any-Order">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:subClassOf>
+        <owl:Restriction>
+            <owl:onProperty rdf:resource="owls:components"/>
+            <owl:allValuesFrom rdf:resource="owls:ControlConstructBag"/>
+        </owl:Restriction>
+    </rdfs:subClassOf>
+    <rdfs:comment>All components executed in any (non-concurrent) order</rdfs:comment>
+</owl:Class>
+
+<!-- If-Then-Else: conditional branching -->
+<owl:Class rdf:about="owls:If-Then-Else">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:comment>Conditional branch: test ifCondition; if true execute then, else execute else</rdfs:comment>
+</owl:Class>
+
+<owl:DatatypeProperty rdf:about="owls:ifCondition">
+    <rdfs:comment>The boolean condition tested by an If-Then-Else construct</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:If-Then-Else"/>
+    <rdfs:range rdf:resource="&xsd;string"/>
+</owl:DatatypeProperty>
+
+<owl:ObjectProperty rdf:about="owls:then">
+    <rdfs:comment>The process to execute when ifCondition is true</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:If-Then-Else"/>
+    <rdfs:range rdf:resource="owls:ControlConstruct"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="owls:else">
+    <rdfs:comment>The process to execute when ifCondition is false</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:If-Then-Else"/>
+    <rdfs:range rdf:resource="owls:ControlConstruct"/>
+</owl:ObjectProperty>
+
+<!-- Iterate: abstract superclass for iteration constructs -->
+<owl:Class rdf:about="owls:Iterate">
+    <rdfs:subClassOf rdf:resource="owls:ControlConstruct"/>
+    <rdfs:comment>Abstract iteration construct (superclass of Repeat-While and Repeat-Until)</rdfs:comment>
+</owl:Class>
+
+<!-- Repeat-While: test condition first; loop body executes while condition is true -->
+<owl:Class rdf:about="owls:Repeat-While">
+    <rdfs:subClassOf rdf:resource="owls:Iterate"/>
+    <rdfs:comment>Execute whileProcess repeatedly while whileCondition holds</rdfs:comment>
+</owl:Class>
+
+<owl:DatatypeProperty rdf:about="owls:whileCondition">
+    <rdfs:comment>Condition tested before each iteration of a Repeat-While</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:Repeat-While"/>
+    <rdfs:range rdf:resource="&xsd;string"/>
+</owl:DatatypeProperty>
+
+<owl:ObjectProperty rdf:about="owls:whileProcess">
+    <rdfs:comment>The process body of a Repeat-While construct</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:Repeat-While"/>
+    <rdfs:range rdf:resource="owls:ControlConstruct"/>
+</owl:ObjectProperty>
+
+<!-- Repeat-Until: execute body first, then test condition; exits when condition is true -->
+<owl:Class rdf:about="owls:Repeat-Until">
+    <rdfs:subClassOf rdf:resource="owls:Iterate"/>
+    <rdfs:comment>Execute untilProcess, then test untilCondition; exit when condition holds</rdfs:comment>
+</owl:Class>
+
+<owl:DatatypeProperty rdf:about="owls:untilCondition">
+    <rdfs:comment>Condition tested after each iteration of a Repeat-Until</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:Repeat-Until"/>
+    <rdfs:range rdf:resource="&xsd;string"/>
+</owl:DatatypeProperty>
+
+<owl:ObjectProperty rdf:about="owls:untilProcess">
+    <rdfs:comment>The process body of a Repeat-Until construct</rdfs:comment>
+    <rdfs:domain rdf:resource="owls:Repeat-Until"/>
+    <rdfs:range rdf:resource="owls:ControlConstruct"/>
+</owl:ObjectProperty>
+
+<!-- ============================================================ -->
+<!-- BPMN Individual Class Declarations                           -->
+<!-- ============================================================ -->
+
+<owl:Class rdf:about="bpmn:Activity"/>
+<owl:Class rdf:about="bpmn:Gateway"/>
+<owl:Class rdf:about="bpmn:Event"/>
+
+<owl:ObjectProperty rdf:about="bpmn:precedes"/>
+<owl:ObjectProperty rdf:about="bpmn:triggers"/>
+<owl:ObjectProperty rdf:about="bpmn:monitors"/>
+<owl:DatatypeProperty rdf:about="bpmn:condition"/>
+<owl:DatatypeProperty rdf:about="bpmn:phase"/>
+<owl:DatatypeProperty rdf:about="bpmn:kwokStage"/>
+<owl:DatatypeProperty rdf:about="bpmn:eventKind"/>
+<owl:DatatypeProperty rdf:about="bpmn:controlFlow"/>
+<owl:DatatypeProperty rdf:about="bpmn:katCpuStart"/>
+<owl:DatatypeProperty rdf:about="bpmn:katCpuRequest"/>
+<owl:DatatypeProperty rdf:about="bpmn:katCpuLimit"/>
+<owl:DatatypeProperty rdf:about="bpmn:katMemoryStart"/>
+<owl:DatatypeProperty rdf:about="bpmn:katMemoryRequest"/>
+<owl:DatatypeProperty rdf:about="bpmn:katMemoryLimit"/>
+<owl:DatatypeProperty rdf:about="bpmn:katAutoscalerType"/>
+<owl:DatatypeProperty rdf:about="bpmn:katHpaMinReplicas"/>
+<owl:DatatypeProperty rdf:about="bpmn:katHpaMaxReplicas"/>
+<owl:DatatypeProperty rdf:about="bpmn:katHpaCPUAverage"/>
+<owl:DatatypeProperty rdf:about="bpmn:katHpaMemoryAverage"/>
+<owl:DatatypeProperty rdf:about="bpmn:katVpaMinCPU"/>
+<owl:DatatypeProperty rdf:about="bpmn:katVpaMaxCPU"/>
+<owl:DatatypeProperty rdf:about="bpmn:katVpaMinMemory"/>
+<owl:DatatypeProperty rdf:about="bpmn:katVpaMaxMemory"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkloadDistribution"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkloadTimeframe"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkloadRequests"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkProcessTime"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkProcessCPU"/>
+<owl:DatatypeProperty rdf:about="bpmn:katWorkProcessMemory"/>
+<owl:DatatypeProperty rdf:about="bpmn:katFailureRate"/>
+<owl:DatatypeProperty rdf:about="bpmn:katFailureInterval"/>
+<owl:DatatypeProperty rdf:about="bpmn:katFailureType"/>
+
+<!-- ============================================================ -->
+<!-- Layer 1: Flat BPMN Individuals                               -->
+<!-- (used by owl_to_yaml.py to generate KAT YAML config)          -->
+<!-- ============================================================ -->
+
+<!-- Start Event: Start -->
+<bpmn:Event rdf:about="bpmn:StartEvent_1">
+    <rdfs:label>Start</rdfs:label>
+    <bpmn:eventKind>start</bpmn:eventKind>
+</bpmn:Event>
+
+<!-- End Event: End -->
+<bpmn:Event rdf:about="bpmn:Event_030l1r6">
+    <rdfs:label>End</rdfs:label>
+    <bpmn:eventKind>end</bpmn:eventKind>
+</bpmn:Event>
+
+<!-- Activity: Pod Stabilisation -->
+<bpmn:Activity rdf:about="bpmn:Event_0l89hll">
+    <rdfs:label>Pod Stabilisation</rdfs:label>
+    <bpmn:type>intermediateCatchEvent</bpmn:type>
+</bpmn:Activity>
+
+<!-- Activity: Pod Stabilisation -->
+<bpmn:Activity rdf:about="bpmn:Event_1665180">
+    <rdfs:label>Pod Stabilisation</rdfs:label>
+    <bpmn:type>intermediateCatchEvent</bpmn:type>
+</bpmn:Activity>
+
+<!-- Process-level KAT configuration (autoscaler / workload / resource / failure) -->
+<bpmn:Activity rdf:about="bpmn:_kat_process_config">
+    <rdfs:label>KAT Process Configuration</rdfs:label>
+    <bpmn:type>kat-process-config</bpmn:type>
+    <bpmn:katAutoscalerType>vpa</bpmn:katAutoscalerType>
+    <bpmn:katVpaMinCPU>25m</bpmn:katVpaMinCPU>
+    <bpmn:katVpaMaxCPU>800m</bpmn:katVpaMaxCPU>
+    <bpmn:katVpaMinMemory>100Mi</bpmn:katVpaMinMemory>
+    <bpmn:katVpaMaxMemory>2000Mi</bpmn:katVpaMaxMemory>
+</bpmn:Activity>
+
+<!-- Gateway: XOR (exclusiveGateway) -->
+<bpmn:Gateway rdf:about="bpmn:Gateway_17y72ou">
+    <rdfs:label>XOR</rdfs:label>
+    <bpmn:gatewayType>exclusiveGateway</bpmn:gatewayType>
+</bpmn:Gateway>
+
+<!-- Gateway: XOR (exclusiveGateway) -->
+<bpmn:Gateway rdf:about="bpmn:Gateway_0yt03yf">
+    <rdfs:label>XOR</rdfs:label>
+    <bpmn:gatewayType>exclusiveGateway</bpmn:gatewayType>
+</bpmn:Gateway>
+
+<!-- Sequence Flow Relationships (with OWL-S control flow annotations) -->
+<rdf:Description rdf:about="bpmn:Activity_0s9qhm3">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1tuplch"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1tuplch">
+    <bpmn:precedes rdf:resource="bpmn:Activity_16yvyqe"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_16yvyqe">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1lhs8n1"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1tuplch">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1499w4w"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1499w4w">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1lhs8n1"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1tuplch">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1hwr3ll"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1hwr3ll">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1lhs8n1"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Gateway_17y72ou">
+    <bpmn:triggers rdf:resource="bpmn:Activity_1lhs8n1"/>
+    <bpmn:controlFlow>conditional</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1lhs8n1">
+    <bpmn:precedes rdf:resource="bpmn:Gateway_17y72ou"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Gateway_17y72ou">
+    <bpmn:triggers rdf:resource="bpmn:Activity_0jawt74"/>
+    <bpmn:controlFlow>conditional</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Gateway_17y72ou">
+    <bpmn:triggers rdf:resource="bpmn:Activity_0t8rhfs"/>
+    <bpmn:controlFlow>conditional</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_0jawt74">
+    <bpmn:precedes rdf:resource="bpmn:Activity_15hhdl0"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_0jawt74">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1tqcw2k"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_15hhdl0">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1jeddjl"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1tqcw2k">
+    <bpmn:precedes rdf:resource="bpmn:Activity_0y8dyeq"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_0t8rhfs">
+    <bpmn:precedes rdf:resource="bpmn:Activity_18enu88"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1jeddjl">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1a6kz13"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1a6kz13">
+    <bpmn:precedes rdf:resource="bpmn:Event_0l89hll"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Event_0l89hll">
+    <bpmn:precedes rdf:resource="bpmn:Gateway_0yt03yf"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_18enu88">
+    <bpmn:precedes rdf:resource="bpmn:Gateway_0yt03yf"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Event_1665180">
+    <bpmn:precedes rdf:resource="bpmn:Gateway_0yt03yf"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Gateway_0yt03yf">
+    <bpmn:triggers rdf:resource="bpmn:Activity_1lrprmj"/>
+    <bpmn:controlFlow>conditional</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_0y8dyeq">
+    <bpmn:precedes rdf:resource="bpmn:Activity_006h2dh"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_006h2dh">
+    <bpmn:precedes rdf:resource="bpmn:Event_1665180"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1lrprmj">
+    <bpmn:precedes rdf:resource="bpmn:Activity_15jhxha"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1lrprmj">
+    <bpmn:precedes rdf:resource="bpmn:Activity_1y3s9n3"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_15jhxha">
+    <bpmn:precedes rdf:resource="bpmn:Activity_0hxs162"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1y3s9n3">
+    <bpmn:precedes rdf:resource="bpmn:Activity_117nnea"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_1y3s9n3">
+    <bpmn:precedes rdf:resource="bpmn:Activity_00bzrqa"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_0hxs162">
+    <bpmn:precedes rdf:resource="bpmn:Activity_17jn2id"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_117nnea">
+    <bpmn:precedes rdf:resource="bpmn:Activity_002fm2n"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_00bzrqa">
+    <bpmn:precedes rdf:resource="bpmn:Activity_002fm2n"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_002fm2n">
+    <bpmn:precedes rdf:resource="bpmn:Event_030l1r6"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:Activity_17jn2id">
+    <bpmn:precedes rdf:resource="bpmn:Event_030l1r6"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<rdf:Description rdf:about="bpmn:StartEvent_1">
+    <bpmn:precedes rdf:resource="bpmn:Activity_0s9qhm3"/>
+    <bpmn:controlFlow>sequential</bpmn:controlFlow>
+</rdf:Description>
+
+<!-- ============================================================ -->
+<!-- Layer 2: OWL-S Control Construct Instances                   -->
+<!-- (formal semantic layer for reasoning and academic claims)     -->
+<!-- ============================================================ -->
+
+<!-- ============================================================ -->
+<!-- OWL-S Control Construct Instances (derived from BPMN graph)   -->
+<!-- ============================================================ -->
+
+<!-- Sequence constructs: ordered chains of activities -->
+<owls:Sequence rdf:about="bpmn:Seq_1">
+    <rdfs:label>Sequential chain: StartEvent_1 to Activity_1tuplch</rdfs:label>
+    <rdfs:comment>StartEvent_1 → Activity_0s9qhm3 → Activity_1tuplch</rdfs:comment>
+    <owls:components rdf:resource="bpmn:StartEvent_1"/>
+    <owls:components rdf:resource="bpmn:Activity_0s9qhm3"/>
+    <owls:components rdf:resource="bpmn:Activity_1tuplch"/>
+</owls:Sequence>
+
+<!-- If-Then-Else constructs: conditional branching from gateway decisions -->
+<owls:If-Then-Else rdf:about="bpmn:ITE_2">
+    <rdfs:label>If-Then-Else: XOR</rdfs:label>
+    <rdfs:comment>XOR gateway decision derived from BPMN exclusive gateway Gateway_17y72ou</rdfs:comment>
+    <owls:ifCondition rdf:datatype="&xsd;string">conditionTrue</owls:ifCondition>
+    <owls:then rdf:resource="bpmn:Activity_1lhs8n1"/>
+    <owls:else rdf:resource="bpmn:Activity_0jawt74"/>
+</owls:If-Then-Else>
+
+<!-- OWL-S construct summary: 1 If-Then-Else, 1 Sequence -->
+
+</rdf:RDF>

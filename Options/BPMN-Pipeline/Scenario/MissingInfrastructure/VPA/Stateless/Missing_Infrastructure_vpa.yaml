@@ -1,0 +1,404 @@
+schemaVersion: v2.0
+title: Missing Infrastructure vpa
+applicationType: stateless
+bpmn:
+  definitions:
+    id: Definitions_MissingInfrastructure
+    targetNamespace: http://example.com/bpmn
+    exporter: Camunda Modeler
+    exporterVersion: 5.43.1
+  processes:
+  - id: MissingInfrastructureSituation
+    name: Missing Infrastructure Situation
+    isExecutable: 'true'
+    flowElements:
+      events:
+      - id: StartSituation
+        type: startEvent
+        name: Start Situation
+        outgoing:
+        - Flow_ToGenerateRequests
+      - id: EndSituation
+        type: endEvent
+        name: End Situation
+        incoming:
+        - Flow_ToEnd
+      tasks:
+      - id: GenerateRequests
+        type: serviceTask
+        name: Generate Random Requests
+        incoming:
+        - Flow_ToGenerateRequests
+        outgoing:
+        - Flow_ToInfraCheck
+      - id: InfrastructureCheck
+        type: serviceTask
+        name: Check External Infrastructure
+        incoming:
+        - Flow_ToInfraCheck
+        outgoing:
+        - Flow_ToAvailabilityGateway
+      - id: ProcessRequestKWOK
+        type: serviceTask
+        name: KWOK Pods Process Request
+        incoming:
+        - Flow_Yes_Available
+        outgoing:
+        - Flow_ToMonitor
+      - id: DropRequest
+        type: serviceTask
+        name: Drop Request
+        incoming:
+        - Flow_No_Unavailable
+        outgoing:
+        - Flow_DroppedToEnd
+      - id: MonitorResources
+        type: serviceTask
+        name: Monitor Resource Usage
+        incoming:
+        - Flow_ToMonitor
+        outgoing:
+        - Flow_ToThresholdCheck
+      - id: TriggerScaling
+        type: serviceTask
+        name: Trigger Autoscaler
+        incoming:
+        - Flow_Threshold_Yes
+        outgoing:
+        - Flow_ScalingToMerge
+      gateways:
+      - id: InfrastructureAvailabilityGateway
+        type: exclusiveGateway
+        name: Infrastructure Available?
+        incoming:
+        - Flow_ToAvailabilityGateway
+        outgoing:
+        - Flow_Yes_Available
+        - Flow_No_Unavailable
+      - id: ThresholdCheck
+        type: exclusiveGateway
+        name: Threshold Exceeded?
+        incoming:
+        - Flow_ToThresholdCheck
+        outgoing:
+        - Flow_Threshold_Yes
+        - Flow_Threshold_No
+      - id: MergeGateway
+        type: exclusiveGateway
+        incoming:
+        - Flow_Threshold_No
+        - Flow_ScalingToMerge
+        - Flow_DroppedToEnd
+        outgoing:
+        - Flow_ToEnd
+    sequenceFlows:
+    - id: Flow_ToGenerateRequests
+      sourceRef: StartSituation
+      targetRef: GenerateRequests
+    - id: Flow_ToInfraCheck
+      sourceRef: GenerateRequests
+      targetRef: InfrastructureCheck
+    - id: Flow_ToAvailabilityGateway
+      sourceRef: InfrastructureCheck
+      targetRef: InfrastructureAvailabilityGateway
+    - id: Flow_Yes_Available
+      sourceRef: InfrastructureAvailabilityGateway
+      targetRef: ProcessRequestKWOK
+      conditionExpression: Yes (Available)
+    - id: Flow_No_Unavailable
+      sourceRef: InfrastructureAvailabilityGateway
+      targetRef: DropRequest
+      conditionExpression: No (Outage)
+    - id: Flow_ToMonitor
+      sourceRef: ProcessRequestKWOK
+      targetRef: MonitorResources
+    - id: Flow_ToThresholdCheck
+      sourceRef: MonitorResources
+      targetRef: ThresholdCheck
+    - id: Flow_Threshold_Yes
+      sourceRef: ThresholdCheck
+      targetRef: TriggerScaling
+      conditionExpression: 'Yes'
+    - id: Flow_Threshold_No
+      sourceRef: ThresholdCheck
+      targetRef: MergeGateway
+      conditionExpression: 'No'
+    - id: Flow_ScalingToMerge
+      sourceRef: TriggerScaling
+      targetRef: MergeGateway
+    - id: Flow_DroppedToEnd
+      sourceRef: DropRequest
+      targetRef: MergeGateway
+    - id: Flow_ToEnd
+      sourceRef: MergeGateway
+      targetRef: EndSituation
+  diagram:
+    planes:
+    - id: BPMNPlane_MissingInfra
+      bpmnElement: MissingInfrastructureSituation
+      shapes:
+      - id: StartSituation_di
+        bpmnElement: StartSituation
+        bounds:
+          x: 152.0
+          y: 202.0
+          width: 36.0
+          height: 36.0
+      - id: GenerateRequests_di
+        bpmnElement: GenerateRequests
+        bounds:
+          x: 240.0
+          y: 180.0
+          width: 120.0
+          height: 80.0
+      - id: InfrastructureCheck_di
+        bpmnElement: InfrastructureCheck
+        bounds:
+          x: 410.0
+          y: 180.0
+          width: 120.0
+          height: 80.0
+      - id: InfrastructureAvailabilityGateway_di
+        bpmnElement: InfrastructureAvailabilityGateway
+        bounds:
+          x: 575.0
+          y: 195.0
+          width: 50.0
+          height: 50.0
+      - id: DropRequest_di
+        bpmnElement: DropRequest
+        bounds:
+          x: 870.0
+          y: 310.0
+          width: 120.0
+          height: 80.0
+      - id: EndSituation_di
+        bpmnElement: EndSituation
+        bounds:
+          x: 1472.0
+          y: 202.0
+          width: 36.0
+          height: 36.0
+      - id: MergeGateway_di
+        bpmnElement: MergeGateway
+        bounds:
+          x: 1345.0
+          y: 195.0
+          width: 50.0
+          height: 50.0
+      - id: TriggerScaling_di
+        bpmnElement: TriggerScaling
+        bounds:
+          x: 1140.0
+          y: 80.0
+          width: 120.0
+          height: 80.0
+      - id: ThresholdCheck_di
+        bpmnElement: ThresholdCheck
+        bounds:
+          x: 1035.0
+          y: 195.0
+          width: 50.0
+          height: 50.0
+      - id: MonitorResources_di
+        bpmnElement: MonitorResources
+        bounds:
+          x: 870.0
+          y: 180.0
+          width: 120.0
+          height: 80.0
+      - id: ProcessRequestKWOK_di
+        bpmnElement: ProcessRequestKWOK
+        bounds:
+          x: 710.0
+          y: 180.0
+          width: 120.0
+          height: 80.0
+      edges:
+      - id: Flow_ToGenerateRequests_di
+        bpmnElement: Flow_ToGenerateRequests
+        waypoints:
+        - x: 188.0
+          y: 220.0
+        - x: 240.0
+          y: 220.0
+      - id: Flow_ToInfraCheck_di
+        bpmnElement: Flow_ToInfraCheck
+        waypoints:
+        - x: 360.0
+          y: 220.0
+        - x: 410.0
+          y: 220.0
+      - id: Flow_ToAvailabilityGateway_di
+        bpmnElement: Flow_ToAvailabilityGateway
+        waypoints:
+        - x: 530.0
+          y: 220.0
+        - x: 575.0
+          y: 220.0
+      - id: Flow_Yes_Available_di
+        bpmnElement: Flow_Yes_Available
+        waypoints:
+        - x: 625.0
+          y: 220.0
+        - x: 710.0
+          y: 220.0
+      - id: Flow_No_Unavailable_di
+        bpmnElement: Flow_No_Unavailable
+        waypoints:
+        - x: 600.0
+          y: 245.0
+        - x: 600.0
+          y: 350.0
+        - x: 870.0
+          y: 350.0
+      - id: Flow_ToMonitor_di
+        bpmnElement: Flow_ToMonitor
+        waypoints:
+        - x: 830.0
+          y: 220.0
+        - x: 870.0
+          y: 220.0
+      - id: Flow_ToThresholdCheck_di
+        bpmnElement: Flow_ToThresholdCheck
+        waypoints:
+        - x: 990.0
+          y: 220.0
+        - x: 1035.0
+          y: 220.0
+      - id: Flow_Threshold_Yes_di
+        bpmnElement: Flow_Threshold_Yes
+        waypoints:
+        - x: 1060.0
+          y: 195.0
+        - x: 1060.0
+          y: 120.0
+        - x: 1140.0
+          y: 120.0
+      - id: Flow_Threshold_No_di
+        bpmnElement: Flow_Threshold_No
+        waypoints:
+        - x: 1085.0
+          y: 220.0
+        - x: 1345.0
+          y: 220.0
+      - id: Flow_ScalingToMerge_di
+        bpmnElement: Flow_ScalingToMerge
+        waypoints:
+        - x: 1260.0
+          y: 120.0
+        - x: 1370.0
+          y: 120.0
+        - x: 1370.0
+          y: 195.0
+      - id: Flow_DroppedToEnd_di
+        bpmnElement: Flow_DroppedToEnd
+        waypoints:
+        - x: 990.0
+          y: 350.0
+        - x: 1370.0
+          y: 350.0
+        - x: 1370.0
+          y: 245.0
+      - id: Flow_ToEnd_di
+        bpmnElement: Flow_ToEnd
+        waypoints:
+        - x: 1395.0
+          y: 220.0
+        - x: 1472.0
+          y: 220.0
+owls:
+  source: pipeline_output/Missing_Infrastructure_vpa.owl
+  executionMode: sequential
+  controlConstructs:
+  - owlsType: Sequence
+    id: bpmn:Seq_1
+    label: 'Sequential chain: StartSituation to InfrastructureCheck'
+    components:
+    - bpmn:StartSituation
+    - bpmn:GenerateRequests
+    - bpmn:InfrastructureCheck
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_2
+    label: 'If-Then-Else: Infrastructure Available?'
+    ifCondition: Yes (Available)
+    then: bpmn:ProcessRequestKWOK
+    else: bpmn:DropRequest
+  - owlsType: If-Then-Else
+    id: bpmn:ITE_3
+    label: 'If-Then-Else: Threshold Exceeded?'
+    ifCondition: 'Yes'
+    then: bpmn:TriggerScaling
+    else: bpmn:MergeGateway
+  controlFlowSummary:
+    types:
+    - conditional
+    - sequential
+    sequential: 3
+    conditional: 1
+    parallel: 0
+    loop: 0
+    owlsConstructs:
+      If-Then-Else: 2
+      Sequence: 1
+    description: sequential task chains, conditional branching (XOR/OR gateway)
+  processes:
+  - id: bpmn:StartSituation
+    type: event
+    name: Start Situation
+    controlFlow: sequential
+    precedes: bpmn:GenerateRequests
+  - id: bpmn:EndSituation
+    type: event
+    name: End Situation
+    controlFlow: conditional
+  - id: bpmn:_kat_process_config
+    type: activity
+    name: KAT Process Configuration
+    controlFlow: sequential
+  - id: bpmn:InfrastructureAvailabilityGateway
+    type: gateway
+    name: Infrastructure Available?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:ProcessRequestKWOK
+    - bpmn:DropRequest
+    condition: Yes (Available)
+  - id: bpmn:ThresholdCheck
+    type: gateway
+    name: Threshold Exceeded?
+    controlFlow: sequential
+    gatewayType: exclusive
+    triggers:
+    - bpmn:TriggerScaling
+    - bpmn:MergeGateway
+    condition: 'Yes'
+  - id: bpmn:MergeGateway
+    type: gateway
+    name: XOR
+    controlFlow: conditional
+    gatewayType: exclusive
+    triggers:
+    - bpmn:EndSituation
+deployment:
+  replicas: 2
+  cpuStart: 10m
+  memoryStart: 100Mi
+  cpuRequest: 50m
+  memoryRequest: 200Mi
+  cpuLimit: 200m
+  memoryLimit: 600Mi
+autoscaler:
+  type: vpa
+  vpaMinCPU: 25m
+  vpaMaxCPU: 800m
+  vpaMinMemory: 100Mi
+  vpaMaxMemory: 2000Mi
+workRequests:
+  distribution: uniform
+  timeframe: 300
+  requests: 400
+  workProcessTime: 5
+  workProcessCPU: 25m
+  workProcessMemory: 60Mi
